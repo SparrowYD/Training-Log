@@ -1,0 +1,1148 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>교육 이력 관리 시스템</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#0f1117;--surface:#1a1d27;--surface2:#22263a;--surface3:#2a2f47;--border:#2e3354;--accent:#4f8ef7;--accent2:#7c5cfc;--success:#34d399;--warn:#fbbf24;--danger:#f87171;--text:#e2e8f0;--text2:#94a3b8;--text3:#64748b;--radius:10px;}
+*{box-sizing:border-box;margin:0;padding:0;}
+body{font-family:'Noto Sans KR',sans-serif;background:var(--bg);color:var(--text);min-height:100vh;font-size:14px;}
+
+/* LOGIN */
+#loginScreen{display:flex;align-items:center;justify-content:center;min-height:100vh;background:radial-gradient(ellipse at 65% 25%,rgba(79,142,247,.09),transparent 55%),radial-gradient(ellipse at 20% 80%,rgba(124,92,252,.07),transparent 50%),var(--bg);}
+.login-box{background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:36px 32px;width:100%;max-width:400px;box-shadow:0 24px 64px rgba(0,0,0,.45);}
+.login-logo{text-align:center;margin-bottom:28px;}
+.login-logo-title{font-size:20px;font-weight:700;color:var(--accent);letter-spacing:.1em;text-transform:uppercase;}
+.login-logo-sub{font-size:12px;color:var(--text3);margin-top:4px;}
+.login-step{display:none;}.login-step.active{display:block;}
+.login-label{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:var(--text3);margin-bottom:8px;}
+.search-wrap{position:relative;margin-bottom:10px;}
+.search-wrap input{padding-left:34px;}
+.search-icon{position:absolute;left:10px;top:50%;transform:translateY(-50%);color:var(--text3);font-size:14px;pointer-events:none;}
+.name-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;max-height:280px;overflow-y:auto;padding-right:2px;margin-bottom:4px;}
+.name-btn{background:var(--surface2);border:1px solid var(--border);border-radius:8px;color:var(--text2);padding:10px 4px;font-size:12px;font-weight:500;font-family:inherit;cursor:pointer;text-align:center;transition:all .15s;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.name-btn:hover{border-color:var(--accent);color:var(--accent);background:rgba(79,142,247,.08);}
+.selected-name-display{font-size:17px;font-weight:700;text-align:center;color:var(--text);margin-bottom:4px;}
+.pin-display{display:flex;justify-content:center;gap:14px;margin:22px 0 26px;}
+.pin-dot{width:15px;height:15px;border-radius:50%;border:2px solid var(--border);transition:all .15s;}
+.pin-dot.filled{background:var(--accent);border-color:var(--accent);box-shadow:0 0 8px rgba(79,142,247,.5);}
+.pin-pad{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;}
+.pin-key{background:var(--surface2);border:1px solid var(--border);border-radius:10px;color:var(--text);font-size:20px;font-weight:600;font-family:'JetBrains Mono',monospace;padding:15px;cursor:pointer;text-align:center;transition:all .1s;user-select:none;}
+.pin-key:hover{background:var(--surface3);border-color:var(--accent);}
+.pin-key:active{transform:scale(.93);}
+.pin-key.del{font-size:15px;color:var(--text3);}
+.login-error{color:var(--danger);font-size:12px;text-align:center;margin-top:10px;min-height:18px;}
+.login-back{background:none;border:none;color:var(--text3);font-size:12px;font-family:inherit;cursor:pointer;text-align:center;width:100%;margin-top:14px;padding:6px;}
+.login-back:hover{color:var(--text2);}
+
+/* APP */
+#appScreen{display:none;}#appScreen.visible{display:flex;min-height:100vh;}
+.sidebar{width:220px;background:var(--surface);border-right:1px solid var(--border);display:flex;flex-direction:column;position:fixed;top:0;left:0;height:100vh;z-index:100;}
+.logo{padding:20px 18px 16px;border-bottom:1px solid var(--border);}
+.logo-title{font-size:13px;font-weight:700;color:var(--accent);letter-spacing:.08em;text-transform:uppercase;}
+.logo-sub{font-size:11px;color:var(--text3);margin-top:2px;}
+.nav{padding:12px 10px;flex:1;overflow-y:auto;}
+.nav-section{font-size:10px;font-weight:700;color:var(--text3);letter-spacing:.1em;text-transform:uppercase;padding:8px 10px 4px;margin-top:6px;}
+.nav-item{display:flex;align-items:center;gap:9px;padding:9px 10px;border-radius:7px;cursor:pointer;color:var(--text2);font-size:13px;font-weight:500;transition:all .15s;margin-bottom:2px;}
+.nav-item:hover{background:var(--surface2);color:var(--text);}
+.nav-item.active{background:rgba(79,142,247,.15);color:var(--accent);}
+.nav-item.hidden{display:none;}
+.nav-item .icon{font-size:15px;width:18px;text-align:center;}
+.sidebar-user{padding:12px 16px;border-top:1px solid var(--border);background:var(--surface2);}
+.sidebar-user-name{font-weight:700;font-size:14px;margin-bottom:2px;}
+.sidebar-user-role{font-size:11px;color:var(--text3);margin-bottom:8px;}
+.sidebar-user-btns{display:flex;gap:6px;}
+.btn-logout{flex:1;background:rgba(248,113,113,.1);border:1px solid rgba(248,113,113,.2);color:var(--danger);border-radius:7px;padding:6px;font-size:12px;font-weight:600;font-family:inherit;cursor:pointer;transition:all .15s;}
+.btn-logout:hover{background:rgba(248,113,113,.2);}
+.btn-mypin{flex:1;background:rgba(79,142,247,.1);border:1px solid rgba(79,142,247,.2);color:var(--accent);border-radius:7px;padding:6px;font-size:12px;font-weight:600;font-family:inherit;cursor:pointer;transition:all .15s;}
+.btn-mypin:hover{background:rgba(79,142,247,.2);}
+.main{margin-left:220px;flex:1;display:flex;flex-direction:column;}
+.topbar{background:var(--surface);border-bottom:1px solid var(--border);padding:14px 28px;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:50;}
+.page-title{font-size:16px;font-weight:700;}
+.page-sub{font-size:12px;color:var(--text3);margin-top:2px;}
+.badge{border-radius:20px;padding:4px 14px;font-size:11px;font-weight:700;letter-spacing:.04em;}
+.badge.user{background:rgba(79,142,247,.15);color:var(--accent);border:1px solid rgba(79,142,247,.3);}
+.badge.admin{background:rgba(124,92,252,.15);color:var(--accent2);border:1px solid rgba(124,92,252,.3);}
+.badge.sub{background:rgba(52,211,153,.12);color:var(--success);border:1px solid rgba(52,211,153,.3);}
+.content{padding:24px 28px;flex:1;}
+.page{display:none;}.page.active{display:block;}
+
+/* CARD */
+.card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:20px;margin-bottom:16px;}
+.card-title{font-size:12px;font-weight:700;color:var(--text2);text-transform:uppercase;letter-spacing:.07em;margin-bottom:16px;padding-bottom:10px;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:8px;}
+.card-title .dot{width:6px;height:6px;border-radius:50%;background:var(--accent);flex-shrink:0;}
+
+/* FORM */
+.form-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px;}
+.form-group{display:flex;flex-direction:column;gap:5px;}
+label{font-size:11px;font-weight:600;color:var(--text3);letter-spacing:.05em;text-transform:uppercase;}
+input,select{background:var(--surface2);border:1px solid var(--border);border-radius:7px;color:var(--text);padding:9px 12px;font-size:13px;font-family:inherit;outline:none;transition:border-color .15s;width:100%;}
+input:focus,select:focus{border-color:var(--accent);}
+input::placeholder{color:var(--text3);}
+select option{background:var(--surface2);}
+
+/* 날짜 자동이동 인풋 */
+.date-input-group{display:flex;align-items:center;gap:4px;background:var(--surface2);border:1px solid var(--border);border-radius:7px;padding:7px 12px;transition:border-color .15s;}
+.date-input-group:focus-within{border-color:var(--accent);}
+.date-seg{background:transparent;border:none;color:var(--text);font-size:13px;font-family:'JetBrains Mono',monospace;outline:none;text-align:center;padding:2px 1px;}
+.date-seg::placeholder{color:var(--text3);}
+.date-sep{color:var(--text3);font-size:13px;user-select:none;}
+
+/* BUTTONS */
+.btn{padding:9px 18px;border:none;border-radius:7px;cursor:pointer;font-size:13px;font-weight:600;font-family:inherit;transition:all .15s;display:inline-flex;align-items:center;gap:6px;}
+.btn-primary{background:var(--accent);color:#fff;}.btn-primary:hover{background:#6ba3ff;}
+.btn-success{background:rgba(52,211,153,.15);color:var(--success);border:1px solid rgba(52,211,153,.3);}.btn-success:hover{background:rgba(52,211,153,.25);}
+.btn-danger{background:rgba(248,113,113,.12);color:var(--danger);border:1px solid rgba(248,113,113,.25);}.btn-danger:hover{background:rgba(248,113,113,.2);}
+.btn-outline{background:transparent;border:1px solid var(--border);color:var(--text2);}.btn-outline:hover{border-color:var(--accent);color:var(--accent);}
+.btn-warn{background:rgba(251,191,36,.12);color:var(--warn);border:1px solid rgba(251,191,36,.3);}.btn-warn:hover{background:rgba(251,191,36,.2);}
+.btn-sm{padding:5px 12px;font-size:12px;}.btn-xs{padding:3px 9px;font-size:11px;}
+
+/* TABLE */
+.table-wrap{overflow-x:auto;border-radius:var(--radius);border:1px solid var(--border);}
+table{width:100%;border-collapse:collapse;font-size:13px;}
+thead tr{background:var(--surface2);border-bottom:1px solid var(--border);}
+th{padding:11px 14px;text-align:left;font-size:10px;font-weight:700;color:var(--text3);text-transform:uppercase;letter-spacing:.07em;white-space:nowrap;}
+td{padding:11px 14px;border-bottom:1px solid rgba(46,51,84,.5);color:var(--text2);vertical-align:middle;}
+tbody tr:last-child td{border-bottom:none;}
+tbody tr:hover{background:rgba(255,255,255,.02);}
+
+/* TAGS */
+.tag{display:inline-block;padding:3px 9px;border-radius:20px;font-size:11px;font-weight:600;}
+.tag-blue{background:rgba(79,142,247,.15);color:var(--accent);}
+.tag-purple{background:rgba(124,92,252,.15);color:var(--accent2);}
+.tag-green{background:rgba(52,211,153,.15);color:var(--success);}
+.tag-yellow{background:rgba(251,191,36,.15);color:var(--warn);}
+.tag-gray{background:rgba(100,116,139,.15);color:var(--text3);}
+
+/* STATS */
+.stats-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:12px;margin-bottom:20px;}
+.stat-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:16px;position:relative;overflow:hidden;}
+.stat-card::before{content:'';position:absolute;top:0;left:0;right:0;height:2px;}
+.stat-card.blue::before{background:var(--accent);}.stat-card.purple::before{background:var(--accent2);}
+.stat-card.green::before{background:var(--success);}.stat-card.yellow::before{background:var(--warn);}
+.stat-label{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:var(--text3);margin-bottom:8px;}
+.stat-value{font-size:26px;font-weight:700;font-family:'JetBrains Mono',monospace;}
+.stat-value.blue{color:var(--accent);}.stat-value.purple{color:var(--accent2);}
+.stat-value.green{color:var(--success);}.stat-value.yellow{color:var(--warn);}
+
+/* FILTER */
+.filter-bar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:16px;}
+.filter-bar select,.filter-bar input{width:auto;min-width:130px;}
+
+/* TRAINING ITEMS */
+.training-list{display:grid;gap:10px;}
+.training-item{background:var(--surface2);border:1px solid var(--border);border-radius:var(--radius);overflow:hidden;transition:border-color .15s;}
+.training-item:hover{border-color:rgba(79,142,247,.35);}
+.training-item.checked{border-color:var(--success);}
+.training-item.expanded{border-color:var(--accent2);}
+.training-header{padding:14px 16px;display:flex;align-items:flex-start;gap:14px;}
+.training-item.checked .training-header{background:rgba(52,211,153,.04);}
+.training-meta{flex:1;min-width:0;}
+.training-name{font-weight:600;font-size:14px;margin-bottom:5px;}
+.training-detail{font-size:12px;color:var(--text3);display:flex;gap:8px;flex-wrap:wrap;align-items:center;}
+.training-actions{display:flex;flex-direction:column;align-items:flex-end;gap:5px;flex-shrink:0;}
+.check-icon{width:30px;height:30px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:14px;flex-shrink:0;margin-top:2px;}
+.check-icon.done{background:rgba(52,211,153,.2);color:var(--success);}
+.check-icon.undone{background:var(--surface3);color:var(--text3);border:1px solid var(--border);}
+
+/* 참석자 패널 */
+.attendee-panel{border-top:1px solid var(--border);background:var(--surface3);padding:12px 16px;display:none;}
+.attendee-panel.open{display:block;}
+.attendee-panel-title{font-size:11px;font-weight:700;color:var(--text3);text-transform:uppercase;letter-spacing:.06em;margin-bottom:10px;display:flex;align-items:center;justify-content:space-between;}
+.attendee-chips{display:flex;flex-wrap:wrap;gap:6px;}
+.attendee-chip{background:var(--surface2);border:1px solid var(--border);border-radius:20px;padding:4px 10px;font-size:12px;color:var(--text2);}
+.progress-bar-wrap{margin-bottom:10px;}
+.progress-bar-bg{height:6px;background:var(--surface2);border-radius:3px;overflow:hidden;margin-top:4px;}
+.progress-bar-fill{height:100%;background:var(--accent);border-radius:3px;transition:width .3s;}
+
+/* FILE */
+.file-upload-zone{border:2px dashed var(--border);border-radius:8px;padding:16px;text-align:center;cursor:pointer;transition:border-color .15s;margin-top:10px;}
+.file-upload-zone:hover,.file-upload-zone.dragover{border-color:var(--accent);background:rgba(79,142,247,.04);}
+.file-list{margin-top:10px;display:flex;flex-direction:column;gap:6px;}
+.file-item{display:flex;align-items:center;gap:8px;background:var(--surface2);border:1px solid var(--border);border-radius:7px;padding:8px 12px;font-size:12px;}
+.file-item-name{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--text);}
+.file-item-size{color:var(--text3);flex-shrink:0;}
+
+/* MODAL */
+.modal-bg{display:none;position:fixed;inset:0;background:rgba(0,0,0,.72);z-index:300;align-items:center;justify-content:center;}
+.modal-bg.open{display:flex;}
+.modal{background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:28px 24px;width:90%;max-width:400px;max-height:90vh;overflow-y:auto;}
+.modal-wide{max-width:560px;}
+.modal-title{font-size:15px;font-weight:700;margin-bottom:4px;}
+.modal-sub{font-size:12px;color:var(--text3);margin-bottom:16px;}
+.modal-actions{display:flex;gap:8px;justify-content:flex-end;margin-top:16px;}
+.section-actions{display:flex;gap:8px;justify-content:flex-end;margin-top:14px;}
+
+/* PERM TOGGLE */
+.perm-row{display:flex;align-items:center;justify-content:space-between;background:var(--surface2);border:1px solid var(--border);border-radius:9px;padding:12px 14px;cursor:pointer;transition:border-color .15s;gap:12px;}
+.perm-row:hover{border-color:rgba(124,92,252,.4);}
+.perm-info{flex:1;}.perm-name{font-size:13px;font-weight:600;color:var(--text);margin-bottom:2px;}.perm-desc{font-size:11px;color:var(--text3);}
+.toggle-wrap{position:relative;flex-shrink:0;}
+.toggle-input{opacity:0;width:0;height:0;position:absolute;}
+.toggle-slider{display:block;width:40px;height:22px;background:var(--surface3);border:1px solid var(--border);border-radius:11px;cursor:pointer;transition:all .2s;position:relative;}
+.toggle-slider::after{content:'';position:absolute;top:3px;left:3px;width:14px;height:14px;border-radius:50%;background:var(--text3);transition:all .2s;}
+.toggle-input:checked+.toggle-slider{background:rgba(124,92,252,.3);border-color:var(--accent2);}
+.toggle-input:checked+.toggle-slider::after{background:var(--accent2);transform:translateX(18px);}
+
+/* INSTRUCTOR STATS */
+.instructor-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:12px;}
+.instructor-card{background:var(--surface2);border:1px solid var(--border);border-radius:var(--radius);padding:16px;display:flex;align-items:center;gap:14px;}
+.instructor-avatar{width:40px;height:40px;border-radius:50%;background:linear-gradient(135deg,var(--accent),var(--accent2));display:flex;align-items:center;justify-content:center;font-size:16px;font-weight:700;color:#fff;flex-shrink:0;}
+.instructor-name{font-weight:700;font-size:13px;margin-bottom:2px;}
+.instructor-count{font-size:22px;font-weight:700;font-family:'JetBrains Mono',monospace;color:var(--accent);}
+.instructor-sub{font-size:11px;color:var(--text3);}
+
+/* TOAST */
+.toast{position:fixed;bottom:24px;right:24px;background:var(--surface2);border:1px solid var(--border);border-radius:var(--radius);padding:12px 18px;font-size:13px;font-weight:500;z-index:999;transform:translateY(80px);opacity:0;transition:all .3s ease;max-width:340px;}
+.toast.show{transform:translateY(0);opacity:1;}
+.toast.success{border-left:3px solid var(--success);}.toast.error{border-left:3px solid var(--danger);}.toast.info{border-left:3px solid var(--accent);}
+.empty{text-align:center;padding:40px;color:var(--text3);font-size:13px;}
+.empty .emoji{font-size:32px;display:block;margin-bottom:10px;}
+::-webkit-scrollbar{width:5px;height:5px;}::-webkit-scrollbar-track{background:transparent;}::-webkit-scrollbar-thumb{background:var(--border);border-radius:3px;}
+</style>
+</head>
+<body>
+
+<!-- ═══ LOGIN ═══ -->
+<div id="loginScreen">
+  <div class="login-box">
+    <div class="login-logo">
+      <div class="login-logo-title">EduTrack</div>
+      <div class="login-logo-sub">교육 이력 관리 시스템</div>
+    </div>
+    <div class="login-step active" id="stepName">
+      <div class="login-label">이름을 선택하세요</div>
+      <div class="search-wrap">
+        <span class="search-icon">🔍</span>
+        <input type="text" id="nameSearch" placeholder="이름 검색..." oninput="filterNames()" autocomplete="off">
+      </div>
+      <div class="name-grid" id="nameGrid"></div>
+    </div>
+    <div class="login-step" id="stepPin">
+      <div class="selected-name-display" id="selectedNameDisplay"></div>
+      <div class="login-label" style="text-align:center;margin-top:4px;">PIN 번호 입력</div>
+      <div class="pin-display">
+        <div class="pin-dot" id="d0"></div><div class="pin-dot" id="d1"></div>
+        <div class="pin-dot" id="d2"></div><div class="pin-dot" id="d3"></div>
+      </div>
+      <div class="pin-pad">
+        <button class="pin-key" onclick="pinKey('1')">1</button><button class="pin-key" onclick="pinKey('2')">2</button><button class="pin-key" onclick="pinKey('3')">3</button>
+        <button class="pin-key" onclick="pinKey('4')">4</button><button class="pin-key" onclick="pinKey('5')">5</button><button class="pin-key" onclick="pinKey('6')">6</button>
+        <button class="pin-key" onclick="pinKey('7')">7</button><button class="pin-key" onclick="pinKey('8')">8</button><button class="pin-key" onclick="pinKey('9')">9</button>
+        <button class="pin-key del" onclick="pinDel()">⌫</button><button class="pin-key" onclick="pinKey('0')">0</button><button class="pin-key del" onclick="pinClear()">✕</button>
+      </div>
+      <div class="login-error" id="pinError"></div>
+      <button class="login-back" onclick="backToName()">← 이름 선택으로 돌아가기</button>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ APP ═══ -->
+<div id="appScreen">
+  <aside class="sidebar">
+    <div class="logo"><div class="logo-title">EduTrack</div><div class="logo-sub">교육 이력 관리 시스템</div></div>
+    <nav class="nav">
+      <div class="nav-section">내 메뉴</div>
+      <div class="nav-item active" id="nav-attendance" onclick="navigate('attendance',this)"><span class="icon">✅</span> 참석 체크</div>
+      <div class="nav-item" id="nav-myHistory" onclick="navigate('myHistory',this)"><span class="icon">📋</span> 내 교육 이력</div>
+      <div class="nav-item" id="nav-registerTraining" onclick="navigate('registerTraining',this)"><span class="icon">➕</span> 교육 개설</div>
+      <div class="nav-section" id="adminSection" style="display:none;">관리자 메뉴</div>
+      <div class="nav-item hidden" id="nav-adminView" onclick="navigate('adminView',this)"><span class="icon">📊</span> 전체 이력 조회</div>
+      <div class="nav-item hidden" id="nav-instructors" onclick="navigate('instructors',this)"><span class="icon">🎓</span> 강사 현황</div>
+      <div class="nav-item hidden" id="nav-adminUsers" onclick="navigate('adminUsers',this)"><span class="icon">👥</span> 직원 관리</div>
+    </nav>
+    <div class="sidebar-user">
+      <div class="sidebar-user-name" id="sidebarName"></div>
+      <div class="sidebar-user-role" id="sidebarRole"></div>
+      <div class="sidebar-user-btns">
+        <button class="btn-mypin" onclick="openMyPinModal()">🔐 PIN 변경</button>
+        <button class="btn-logout" onclick="logout()">로그아웃</button>
+      </div>
+    </div>
+  </aside>
+
+  <main class="main">
+    <div class="topbar">
+      <div>
+        <div class="page-title" id="pageTitle">참석 체크</div>
+        <div class="page-sub" id="pageSub">교육 목록에서 수강한 교육을 체크하세요</div>
+      </div>
+      <span class="badge user" id="topBadge"></span>
+    </div>
+    <div class="content">
+
+      <!-- 참석 체크 -->
+      <div class="page active" id="page-attendance">
+        <div class="filter-bar">
+          <select id="attYear" onchange="renderAttendance()"><option value="">전체 연도</option></select>
+          <select id="attField" onchange="renderAttendance()"><option value="">전체 분야</option></select>
+          <input type="text" id="attSearch" placeholder="교육명 검색..." oninput="renderAttendance()" style="min-width:180px;">
+        </div>
+        <div class="training-list" id="attendanceList"></div>
+      </div>
+
+      <!-- 내 교육 이력 -->
+      <div class="page" id="page-myHistory">
+        <div class="stats-grid" id="myStats"></div>
+        <div class="filter-bar">
+          <select id="myYear" onchange="renderMyHistory()"><option value="">전체 연도</option></select>
+          <select id="myField" onchange="renderMyHistory()"><option value="">전체 분야</option></select>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>#</th><th>교육명</th><th>분야</th><th>날짜</th><th>시간</th><th>강사</th><th>교보재</th><th>참석체크 일시</th></tr></thead>
+            <tbody id="myHistoryBody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- 교육 개설 -->
+      <div class="page" id="page-registerTraining">
+        <div class="card">
+          <div class="card-title"><span class="dot"></span> 새 교육 개설</div>
+          <div class="form-grid">
+            <div class="form-group">
+              <label>교육명 *</label>
+              <input type="text" id="tName" placeholder="예: 산업안전보건 교육">
+            </div>
+            <div class="form-group">
+              <label>분야 *</label>
+              <select id="tField">
+                <option value="">분야 선택</option>
+                <option>안전/보건</option><option>직무역량</option><option>리더십</option>
+                <option>법정의무</option><option>IT/디지털</option><option>CS/서비스</option><option>기타</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label>교육 날짜 *</label>
+              <div class="date-input-group" id="regDateGroup">
+                <input class="date-seg" id="seg-y" maxlength="4" placeholder="YYYY" style="width:46px;" oninput="segInput(this,'seg-m',4)" onkeydown="segKey(event,this,null,'seg-m')">
+                <span class="date-sep">-</span>
+                <input class="date-seg" id="seg-m" maxlength="2" placeholder="MM" style="width:30px;" oninput="segInput(this,'seg-d',2)" onkeydown="segKey(event,this,'seg-y','seg-d')">
+                <span class="date-sep">-</span>
+                <input class="date-seg" id="seg-d" maxlength="2" placeholder="DD" style="width:30px;" onkeydown="segKey(event,this,'seg-m',null)">
+              </div>
+            </div>
+            <div class="form-group">
+              <label>교육 시간 *</label>
+              <div style="display:flex;align-items:center;gap:6px;">
+                <input type="number" id="tHours" placeholder="0" min="0" max="999" style="width:70px;text-align:center;">
+                <span style="color:var(--text3);font-size:13px;">시간</span>
+                <input type="number" id="tMins" placeholder="0" min="0" max="59" style="width:60px;text-align:center;">
+                <span style="color:var(--text3);font-size:13px;">분</span>
+              </div>
+            </div>
+          </div>
+          <div style="margin-top:12px;padding:10px 14px;background:rgba(79,142,247,.08);border:1px solid rgba(79,142,247,.2);border-radius:8px;font-size:12px;color:var(--text3);">
+            👤 강사: <span id="instructorLabel" style="color:var(--accent);font-weight:700;"></span>
+            <span style="margin-left:6px;">(개설자가 강사로 자동 등록됩니다)</span>
+          </div>
+          <div style="margin-top:14px;">
+            <label style="display:block;margin-bottom:6px;">📎 교보재 첨부 (선택)</label>
+            <div class="file-upload-zone" id="uploadZone" onclick="document.getElementById('fileInput').click()" ondragover="onDragOver(event)" ondragleave="onDragLeave(event)" ondrop="onDrop(event)">
+              <div style="font-size:24px;margin-bottom:6px;">📂</div>
+              <div style="font-size:12px;color:var(--text3);">클릭하거나 파일을 드래그하여 업로드<br><span style="font-size:11px;">PDF, PPT, DOCX, 이미지 등 (최대 10MB/파일)</span></div>
+            </div>
+            <input type="file" id="fileInput" multiple style="display:none" onchange="onFileSelect(event)">
+            <div class="file-list" id="pendingFileList"></div>
+          </div>
+          <div class="section-actions">
+            <button class="btn btn-primary" onclick="registerTraining()">➕ 교육 개설</button>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-title"><span class="dot"></span> 등록된 교육 목록</div>
+          <div class="filter-bar" style="margin-bottom:12px;">
+            <select id="regYear" onchange="renderTrainingList()"><option value="">전체 연도</option></select>
+            <select id="regField" onchange="renderTrainingList()"><option value="">전체 분야</option></select>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>교육명</th><th>분야</th><th>날짜</th><th>시간</th><th>강사</th><th>교보재</th><th>참석자</th><th>수정</th><th>삭제</th></tr></thead>
+              <tbody id="trainingListBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- 전체 이력 (관리자) -->
+      <div class="page" id="page-adminView">
+        <div class="stats-grid" id="adminStats"></div>
+        <div class="filter-bar">
+          <select id="adminYear" onchange="renderAdminView()"><option value="">전체 연도</option></select>
+          <select id="adminField" onchange="renderAdminView()"><option value="">전체 분야</option></select>
+          <input type="text" id="adminSearch" placeholder="이름/교육명 검색..." oninput="renderAdminView()" style="min-width:180px;">
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>#</th><th>직원명</th><th>교육명</th><th>분야</th><th>날짜</th><th>시간</th><th>강사</th><th>참석체크 일시</th></tr></thead>
+            <tbody id="adminViewBody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- 강사 현황 -->
+      <div class="page" id="page-instructors">
+        <div class="filter-bar">
+          <select id="instYear" onchange="renderInstructors()"><option value="">전체 연도</option></select>
+          <input type="text" id="instSearch" placeholder="강사명 검색..." oninput="renderInstructors()" style="min-width:160px;">
+        </div>
+        <div class="instructor-grid" id="instructorGrid"></div>
+        <div style="margin-top:20px;" id="instructorDetailWrap">
+          <div class="card-title" style="margin-bottom:12px;border-bottom:1px solid var(--border);padding-bottom:10px;"><span class="dot"></span> 강사별 상세 교육 목록</div>
+          <div id="instructorDetail"></div>
+        </div>
+      </div>
+
+      <!-- 직원 관리 -->
+      <div class="page" id="page-adminUsers">
+        <div class="card" id="addEmpCard">
+          <div class="card-title"><span class="dot"></span> 직원 추가</div>
+          <div style="display:flex;gap:10px;align-items:flex-end;flex-wrap:wrap;">
+            <div class="form-group" style="flex:1;min-width:140px;">
+              <label>이름 *</label>
+              <input type="text" id="newEmpName" placeholder="예: 홍길동" onkeydown="if(event.key==='Enter')addEmployee()">
+            </div>
+            <button class="btn btn-primary" onclick="addEmployee()">➕ 직원 추가</button>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-title"><span class="dot"></span> 직원 목록</div>
+          <p style="font-size:12px;color:var(--text3);margin-bottom:14px;">초기 PIN은 <strong style="color:var(--accent);">0000</strong>입니다. <span id="permGuide"></span></p>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>이름</th><th>등급</th><th id="th-perms" style="display:none;">위임 권한</th><th>PIN 변경</th><th id="th-del" style="display:none;">삭제</th></tr></thead>
+              <tbody id="adminUserBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </main>
+</div>
+
+<!-- 내 PIN 변경 모달 -->
+<div class="modal-bg" id="myPinModal">
+  <div class="modal">
+    <div class="modal-title">🔐 내 PIN 변경</div>
+    <div class="modal-sub" id="myPinSub">현재 PIN을 입력하세요</div>
+    <div class="pin-display">
+      <div class="pin-dot" id="mp0"></div><div class="pin-dot" id="mp1"></div>
+      <div class="pin-dot" id="mp2"></div><div class="pin-dot" id="mp3"></div>
+    </div>
+    <div class="pin-pad">
+      <button class="pin-key" onclick="mpKey('1')">1</button><button class="pin-key" onclick="mpKey('2')">2</button><button class="pin-key" onclick="mpKey('3')">3</button>
+      <button class="pin-key" onclick="mpKey('4')">4</button><button class="pin-key" onclick="mpKey('5')">5</button><button class="pin-key" onclick="mpKey('6')">6</button>
+      <button class="pin-key" onclick="mpKey('7')">7</button><button class="pin-key" onclick="mpKey('8')">8</button><button class="pin-key" onclick="mpKey('9')">9</button>
+      <button class="pin-key del" onclick="mpDel()">⌫</button><button class="pin-key" onclick="mpKey('0')">0</button><button class="pin-key del" onclick="mpClear()">✕</button>
+    </div>
+    <div class="login-error" id="myPinError"></div>
+    <div class="modal-actions"><button class="btn btn-outline btn-sm" onclick="closeMyPinModal()">취소</button></div>
+  </div>
+</div>
+
+<!-- 관리자 PIN 변경 모달 -->
+<div class="modal-bg" id="pinModal">
+  <div class="modal">
+    <div class="modal-title">🔐 PIN 변경</div>
+    <div class="modal-sub">새 PIN 4자리 — <span id="pinModalUser" style="color:var(--accent);font-weight:700;"></span></div>
+    <div class="pin-display">
+      <div class="pin-dot" id="md0"></div><div class="pin-dot" id="md1"></div>
+      <div class="pin-dot" id="md2"></div><div class="pin-dot" id="md3"></div>
+    </div>
+    <div class="pin-pad">
+      <button class="pin-key" onclick="mKey('1')">1</button><button class="pin-key" onclick="mKey('2')">2</button><button class="pin-key" onclick="mKey('3')">3</button>
+      <button class="pin-key" onclick="mKey('4')">4</button><button class="pin-key" onclick="mKey('5')">5</button><button class="pin-key" onclick="mKey('6')">6</button>
+      <button class="pin-key" onclick="mKey('7')">7</button><button class="pin-key" onclick="mKey('8')">8</button><button class="pin-key" onclick="mKey('9')">9</button>
+      <button class="pin-key del" onclick="mDel()">⌫</button><button class="pin-key" onclick="mKey('0')">0</button><button class="pin-key del" onclick="mClear()">✕</button>
+    </div>
+    <div class="login-error" id="pinModalError"></div>
+    <div class="modal-actions"><button class="btn btn-outline btn-sm" onclick="closePinModal()">취소</button></div>
+  </div>
+</div>
+
+<!-- 권한 위임 모달 -->
+<div class="modal-bg" id="permModal">
+  <div class="modal" style="max-width:420px;">
+    <div class="modal-title">🛡 권한 위임 — <span id="permModalUser" style="color:var(--accent2);"></span></div>
+    <div class="modal-sub">권한을 개별적으로 부여하거나 해제하세요.</div>
+    <div style="display:flex;flex-direction:column;gap:10px;margin-top:4px;">
+      <label class="perm-row" id="prow-viewAll">
+        <div class="perm-info"><div class="perm-name">📊 전체 이력 조회</div><div class="perm-desc">전 직원의 교육 참석 이력 조회</div></div>
+        <div class="toggle-wrap"><input type="checkbox" id="perm-viewAll" class="toggle-input" onchange="updatePermToggle()"><span class="toggle-slider"></span></div>
+      </label>
+      <label class="perm-row" id="prow-viewInst">
+        <div class="perm-info"><div class="perm-name">🎓 강사 현황 조회</div><div class="perm-desc">강사별 교육 개설 현황 조회</div></div>
+        <div class="toggle-wrap"><input type="checkbox" id="perm-viewInst" class="toggle-input" onchange="updatePermToggle()"><span class="toggle-slider"></span></div>
+      </label>
+      <label class="perm-row" id="prow-manageUsers">
+        <div class="perm-info"><div class="perm-name">👥 직원 관리</div><div class="perm-desc">직원 추가·삭제 및 PIN 변경</div></div>
+        <div class="toggle-wrap"><input type="checkbox" id="perm-manageUsers" class="toggle-input" onchange="updatePermToggle()"><span class="toggle-slider"></span></div>
+      </label>
+      <label class="perm-row" id="prow-grantPerms">
+        <div class="perm-info"><div class="perm-name">🛡 권한 위임</div><div class="perm-desc">다른 직원에게 권한 부여·해제</div></div>
+        <div class="toggle-wrap"><input type="checkbox" id="perm-grantPerms" class="toggle-input" onchange="updatePermToggle()"><span class="toggle-slider"></span></div>
+      </label>
+    </div>
+    <div class="modal-actions"><button class="btn btn-outline btn-sm" onclick="closePermModal()">닫기</button></div>
+  </div>
+</div>
+
+<!-- 교육 수정 모달 -->
+<div class="modal-bg" id="editModal">
+  <div class="modal modal-wide">
+    <div class="modal-title">✏️ 교육 수정</div>
+    <div class="modal-sub">내용을 수정 후 저장하세요.</div>
+    <div class="form-grid">
+      <div class="form-group">
+        <label>교육명 *</label>
+        <input type="text" id="edit-name" placeholder="교육명">
+      </div>
+      <div class="form-group">
+        <label>분야 *</label>
+        <select id="edit-field">
+          <option value="">분야 선택</option>
+          <option>안전/보건</option><option>직무역량</option><option>리더십</option>
+          <option>법정의무</option><option>IT/디지털</option><option>CS/서비스</option><option>기타</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>교육 날짜 *</label>
+        <div class="date-input-group">
+          <input class="date-seg" id="edit-seg-y" maxlength="4" placeholder="YYYY" style="width:46px;" oninput="segInput(this,'edit-seg-m',4)" onkeydown="segKey(event,this,null,'edit-seg-m')">
+          <span class="date-sep">-</span>
+          <input class="date-seg" id="edit-seg-m" maxlength="2" placeholder="MM" style="width:30px;" oninput="segInput(this,'edit-seg-d',2)" onkeydown="segKey(event,this,'edit-seg-y','edit-seg-d')">
+          <span class="date-sep">-</span>
+          <input class="date-seg" id="edit-seg-d" maxlength="2" placeholder="DD" style="width:30px;" onkeydown="segKey(event,this,'edit-seg-m',null)">
+        </div>
+      </div>
+      <div class="form-group">
+        <label>교육 시간 *</label>
+        <div style="display:flex;align-items:center;gap:6px;">
+          <input type="number" id="edit-hours" min="0" max="999" style="width:70px;text-align:center;">
+          <span style="color:var(--text3);font-size:13px;">시간</span>
+          <input type="number" id="edit-mins" min="0" max="59" style="width:60px;text-align:center;">
+          <span style="color:var(--text3);font-size:13px;">분</span>
+        </div>
+      </div>
+    </div>
+    <input type="hidden" id="edit-id">
+    <div class="modal-actions">
+      <button class="btn btn-outline btn-sm" onclick="closeEditModal()">취소</button>
+      <button class="btn btn-primary btn-sm" onclick="saveEdit()">💾 저장</button>
+    </div>
+  </div>
+</div>
+
+<!-- 슈퍼어드민 PIN 컨펌 모달 (참석자 있는 교육 삭제용) -->
+<div class="modal-bg" id="saConfirmModal">
+  <div class="modal">
+    <div class="modal-title">🔒 최고관리자 승인 필요</div>
+    <div class="modal-sub" id="saConfirmSub"></div>
+    <div class="pin-display">
+      <div class="pin-dot" id="sa0"></div><div class="pin-dot" id="sa1"></div>
+      <div class="pin-dot" id="sa2"></div><div class="pin-dot" id="sa3"></div>
+    </div>
+    <div class="pin-pad">
+      <button class="pin-key" onclick="saKey('1')">1</button><button class="pin-key" onclick="saKey('2')">2</button><button class="pin-key" onclick="saKey('3')">3</button>
+      <button class="pin-key" onclick="saKey('4')">4</button><button class="pin-key" onclick="saKey('5')">5</button><button class="pin-key" onclick="saKey('6')">6</button>
+      <button class="pin-key" onclick="saKey('7')">7</button><button class="pin-key" onclick="saKey('8')">8</button><button class="pin-key" onclick="saKey('9')">9</button>
+      <button class="pin-key del" onclick="saDel()">⌫</button><button class="pin-key" onclick="saKey('0')">0</button><button class="pin-key del" onclick="saClear()">✕</button>
+    </div>
+    <div class="login-error" id="saError"></div>
+    <div class="modal-actions"><button class="btn btn-outline btn-sm" onclick="closeSaModal()">취소</button></div>
+  </div>
+</div>
+
+<!-- 파일 목록 모달 -->
+<div class="modal-bg" id="fileModal">
+  <div class="modal modal-wide">
+    <div class="modal-title">📎 교보재 — <span id="fileModalTitle" style="color:var(--accent);"></span></div>
+    <div class="modal-sub">파일을 클릭하면 다운로드됩니다.</div>
+    <div class="file-list" id="fileModalList"></div>
+    <div class="modal-actions"><button class="btn btn-outline btn-sm" onclick="closeFileModal()">닫기</button></div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// ══ CONSTANTS ══
+const SUPERADMIN='김용도';
+function ls(k,d){try{return JSON.parse(localStorage.getItem(k))??d;}catch{return d;}}
+function ss(k,v){localStorage.setItem(k,JSON.stringify(v));}
+
+// IndexedDB
+let idb;
+function openIDB(){return new Promise((res,rej)=>{const r=indexedDB.open('edutrack',1);r.onupgradeneeded=e=>e.target.result.createObjectStore('files',{keyPath:'id'});r.onsuccess=e=>{idb=e.target.result;res(idb);};r.onerror=rej;});}
+function idbPut(o){return new Promise((res,rej)=>{const t=idb.transaction('files','readwrite');t.objectStore('files').put(o).onsuccess=()=>res();t.onerror=rej;});}
+function idbGet(id){return new Promise((res,rej)=>{const t=idb.transaction('files','readonly');const r=t.objectStore('files').get(id);r.onsuccess=()=>res(r.result);r.onerror=rej;});}
+function idbDel(id){return new Promise((res,rej)=>{const t=idb.transaction('files','readwrite');t.objectStore('files').delete(id).onsuccess=()=>res();t.onerror=rej;});}
+
+// ══ DATA ══
+const DEFAULT_NAMES=['김용도','김재권','김병욱','이수현','신용욱','강춘권','김명은','최주리','유지효','장성수','아셀','최가은','정예림','윤정민','김민지','박현수','이한철','우성빈','하용탁','함수지','정주이','안나','디아나','이혜린','강현진','한재웅','허인경','백하은','차정현','권도훈','왕윤상','최진영','조명진','이종민','김수진','정미경','류영훈','김수민','최소정','김여정'];
+
+function initEmps(){
+  const s=ls('erp_emps',null);
+  if(s&&Array.isArray(s)){
+    s.forEach(e=>{if(!e.perms)e.perms={viewAll:false,manageUsers:false,grantPerms:false,viewInst:false};if(e.perms.viewInst===undefined)e.perms.viewInst=false;});
+    ss('erp_emps',s);return s;
+  }
+  const e=DEFAULT_NAMES.map((n,i)=>({id:'e'+i,name:n,isAdmin:n===SUPERADMIN,pin:'0000',perms:{viewAll:false,manageUsers:false,grantPerms:false,viewInst:false}}));
+  ss('erp_emps',e);return e;
+}
+
+function hasPerm(u,p){if(!u)return false;if(u.isAdmin)return true;return u.perms?.[p]===true;}
+function canViewAll(u){return hasPerm(u,'viewAll');}
+function canViewInst(u){return hasPerm(u,'viewInst');}
+function canManageUsers(u){return hasPerm(u,'manageUsers');}
+function canGrantPerms(u){return hasPerm(u,'grantPerms');}
+
+let emps=initEmps();
+let trainings=ls('erp_trainings',[]);
+let attendances=ls('erp_atts',[]);
+function persist(){ss('erp_emps',emps);ss('erp_trainings',trainings);ss('erp_atts',attendances);}
+
+// 교육시간 포맷
+function fmtDuration(h,m){
+  h=parseInt(h)||0; m=parseInt(m)||0;
+  if(!h&&!m)return '-';
+  if(!m)return `${h}h`;
+  if(!h)return `${m}m`;
+  return `${h}h ${m}m`;
+}
+
+// ══ STATE ══
+let me=null,curPage='attendance';
+let loginUser=null,loginPin='';
+let mPin='',mTarget=null;
+let mpPin='',mpStep=1;
+let permTarget=null;
+let pendingFiles=[];
+let expandedTraining=null; // 참석자 패널 토글용
+let saPin='',saCallback=null; // 슈퍼어드민 컨펌
+
+// ══ DATE SEGMENT INPUT ══
+function segInput(el,nextId,maxLen){
+  // 숫자만
+  el.value=el.value.replace(/\D/g,'');
+  if(el.value.length>=maxLen&&nextId){
+    document.getElementById(nextId).focus();
+    document.getElementById(nextId).select();
+  }
+}
+function segKey(e,el,prevId,nextId){
+  if(e.key==='Backspace'&&el.value===''&&prevId){
+    e.preventDefault();
+    const prev=document.getElementById(prevId);
+    prev.focus();prev.setSelectionRange(prev.value.length,prev.value.length);
+  }
+  if(e.key==='ArrowRight'&&el.selectionStart===el.value.length&&nextId){
+    e.preventDefault();document.getElementById(nextId).focus();
+  }
+  if(e.key==='ArrowLeft'&&el.selectionStart===0&&prevId){
+    e.preventDefault();const p=document.getElementById(prevId);p.focus();p.setSelectionRange(p.value.length,p.value.length);
+  }
+}
+function getSegDate(prefix){
+  const y=document.getElementById(prefix+'-y').value.padStart(4,'0');
+  const m=document.getElementById(prefix+'-m').value.padStart(2,'0');
+  const d=document.getElementById(prefix+'-d').value.padStart(2,'0');
+  return `${y}-${m}-${d}`;
+}
+function setSegDate(prefix,dateStr){
+  const parts=(dateStr||'').split('-');
+  document.getElementById(prefix+'-y').value=parts[0]||'';
+  document.getElementById(prefix+'-m').value=parts[1]||'';
+  document.getElementById(prefix+'-d').value=parts[2]||'';
+}
+
+// ══ LOGIN ══
+function renderNameGrid(q){
+  const grid=document.getElementById('nameGrid');
+  const list=q?emps.filter(e=>e.name.includes(q)):emps;
+  grid.innerHTML=list.map(e=>`<button class="name-btn" onclick="selectName('${e.id}')">${e.name}</button>`).join('');
+}
+function filterNames(){renderNameGrid(document.getElementById('nameSearch').value.trim());}
+function selectName(id){
+  loginUser=emps.find(e=>e.id===id);loginPin='';
+  document.getElementById('stepName').classList.remove('active');
+  document.getElementById('stepPin').classList.add('active');
+  document.getElementById('selectedNameDisplay').textContent=loginUser.name;
+  document.getElementById('pinError').textContent='';dots('d','');
+}
+function backToName(){loginPin='';loginUser=null;document.getElementById('stepPin').classList.remove('active');document.getElementById('stepName').classList.add('active');document.getElementById('nameSearch').value='';renderNameGrid('');}
+function pinKey(k){if(loginPin.length>=4)return;loginPin+=k;dots('d',loginPin);if(loginPin.length===4)setTimeout(tryLogin,160);}
+function pinDel(){loginPin=loginPin.slice(0,-1);dots('d',loginPin);}
+function pinClear(){loginPin='';dots('d',loginPin);}
+function dots(p,pin){for(let i=0;i<4;i++)document.getElementById(p+i).classList.toggle('filled',i<pin.length);}
+function tryLogin(){
+  const u=emps.find(e=>e.id===loginUser.id);
+  if(loginPin===u.pin){me=u;enterApp();}
+  else{document.getElementById('pinError').textContent='❌ PIN이 올바르지 않습니다 (초기: 0000)';loginPin='';dots('d',loginPin);}
+}
+
+function enterApp(){
+  document.getElementById('loginScreen').style.display='none';
+  document.getElementById('appScreen').classList.add('visible');
+  document.getElementById('sidebarName').textContent=me.name;
+  let role='직원';
+  if(me.isAdmin)role='👑 최고관리자';
+  else if(me.perms&&(me.perms.viewAll||me.perms.manageUsers||me.perms.grantPerms||me.perms.viewInst))role='🛡 부관리자';
+  document.getElementById('sidebarRole').textContent=role;
+  const bc=me.isAdmin?'admin':role.includes('부관리자')?'sub':'user';
+  document.getElementById('topBadge').textContent=me.name;
+  document.getElementById('topBadge').className='badge '+bc;
+  document.getElementById('instructorLabel').textContent=me.name;
+  const showAdmin=me.isAdmin||canViewAll(me)||canManageUsers(me)||canGrantPerms(me)||canViewInst(me);
+  document.getElementById('adminSection').style.display=showAdmin?'':'none';
+  document.getElementById('nav-adminView').classList.toggle('hidden',!canViewAll(me)&&!me.isAdmin);
+  document.getElementById('nav-instructors').classList.toggle('hidden',!canViewInst(me)&&!me.isAdmin);
+  document.getElementById('nav-adminUsers').classList.toggle('hidden',!canManageUsers(me)&&!me.isAdmin&&!canGrantPerms(me));
+  populateFilters();
+  navigate('attendance',document.getElementById('nav-attendance'));
+}
+function logout(){
+  me=null;loginUser=null;loginPin='';pendingFiles=[];expandedTraining=null;
+  document.getElementById('appScreen').classList.remove('visible');
+  document.getElementById('loginScreen').style.display='flex';
+  document.getElementById('stepPin').classList.remove('active');
+  document.getElementById('stepName').classList.add('active');
+  document.getElementById('nameSearch').value='';renderNameGrid('');
+}
+
+// ══ MY PIN ══
+function openMyPinModal(){mpPin='';mpStep=1;document.getElementById('myPinSub').textContent='현재 PIN을 입력하세요';document.getElementById('myPinError').textContent='';dots('mp','');document.getElementById('myPinModal').classList.add('open');}
+function closeMyPinModal(){mpPin='';document.getElementById('myPinModal').classList.remove('open');}
+function mpKey(k){if(mpPin.length>=4)return;mpPin+=k;dots('mp',mpPin);if(mpPin.length===4)setTimeout(handleMyPin,160);}
+function mpDel(){mpPin=mpPin.slice(0,-1);dots('mp',mpPin);}
+function mpClear(){mpPin='';dots('mp',mpPin);}
+function handleMyPin(){
+  if(mpStep===1){
+    if(mpPin===me.pin){mpStep=2;mpPin='';document.getElementById('myPinSub').textContent='새 PIN 4자리를 입력하세요';document.getElementById('myPinError').textContent='';dots('mp','');}
+    else{document.getElementById('myPinError').textContent='❌ 현재 PIN이 틀렸습니다';mpPin='';dots('mp',mpPin);}
+  } else {
+    const e=emps.find(em=>em.id===me.id);e.pin=mpPin;me.pin=mpPin;persist();closeMyPinModal();showToast('🔐 PIN이 변경되었습니다!','success');
+  }
+}
+
+// ══ SUPER-ADMIN CONFIRM MODAL ══
+function openSaModal(msg,cb){
+  saPin='';saCallback=cb;
+  document.getElementById('saConfirmSub').textContent=msg;
+  document.getElementById('saError').textContent='';
+  dots('sa','');document.getElementById('saConfirmModal').classList.add('open');
+}
+function closeSaModal(){saPin='';saCallback=null;document.getElementById('saConfirmModal').classList.remove('open');}
+function saKey(k){if(saPin.length>=4)return;saPin+=k;dots('sa',saPin);if(saPin.length===4)setTimeout(handleSa,160);}
+function saDel(){saPin=saPin.slice(0,-1);dots('sa',saPin);}
+function saClear(){saPin='';dots('sa',saPin);}
+function handleSa(){
+  const sa=emps.find(e=>e.name===SUPERADMIN);
+  if(saPin===sa.pin){closeSaModal();if(saCallback)saCallback();}
+  else{document.getElementById('saError').textContent='❌ 최고관리자 PIN이 올바르지 않습니다';saPin='';dots('sa',saPin);}
+}
+
+// ══ NAVIGATION ══
+const META={
+  attendance:['참석 체크','교육 목록에서 수강한 교육을 체크하세요'],
+  myHistory:['내 교육 이력','나의 연간 교육 수료 이력을 조회합니다'],
+  registerTraining:['교육 개설','새 교육을 개설합니다. 개설자가 강사로 등록됩니다'],
+  adminView:['전체 이력 조회','전 직원의 교육 참석 현황을 조회합니다'],
+  instructors:['강사 현황','강사별 교육 개설 통계를 조회합니다'],
+  adminUsers:['직원 관리','직원 목록 및 권한을 관리합니다'],
+};
+function navigate(page,el){
+  curPage=page;expandedTraining=null;
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  document.getElementById('page-'+page).classList.add('active');
+  document.querySelectorAll('.nav-item').forEach(n=>n.classList.remove('active'));
+  if(el)el.classList.add('active');
+  document.getElementById('pageTitle').textContent=META[page][0];
+  document.getElementById('pageSub').textContent=META[page][1];
+  renderPage();
+}
+function renderPage(){
+  if(curPage==='attendance')       renderAttendance();
+  if(curPage==='myHistory')        renderMyHistory();
+  if(curPage==='registerTraining') {renderTrainingList();document.getElementById('instructorLabel').textContent=me.name;}
+  if(curPage==='adminView')        renderAdminView();
+  if(curPage==='instructors')      renderInstructors();
+  if(curPage==='adminUsers')       renderAdminUsers();
+}
+
+// ══ FILTERS ══
+function years(){return[...new Set(trainings.map(t=>t.date.slice(0,4)))].sort().reverse();}
+function fields(){return[...new Set(trainings.map(t=>t.field))].sort();}
+function populateFilters(){
+  const y=years(),f=fields();
+  ['attYear','myYear','adminYear','regYear','instYear'].forEach(id=>fillSel(id,y,'전체 연도'));
+  ['attField','myField','adminField','regField'].forEach(id=>fillSel(id,f,'전체 분야'));
+}
+function fillSel(id,vals,ph){const el=document.getElementById(id);if(!el)return;const cur=el.value;el.innerHTML=`<option value="">${ph}</option>`+vals.map(v=>`<option>${v}</option>`).join('');el.value=cur;}
+
+function ft(f){return{'안전/보건':'tag-green','법정의무':'tag-yellow','리더십':'tag-purple','IT/디지털':'tag-blue','CS/서비스':'tag-blue','직무역량':'tag-blue','기타':'tag-gray'}[f]||'tag-gray';}
+function nowStr(){const d=new Date(),p=n=>String(n).padStart(2,'0');return`${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`;}
+function fmtSize(b){if(b<1024)return b+'B';if(b<1048576)return(b/1024).toFixed(1)+'KB';return(b/1048576).toFixed(1)+'MB';}
+function fileIcon(t){if(t.includes('pdf'))return'📄';if(t.includes('word')||t.includes('document'))return'📝';if(t.includes('presentation')||t.includes('powerpoint'))return'📊';if(t.includes('sheet')||t.includes('excel'))return'📈';if(t.includes('image'))return'🖼';if(t.includes('video'))return'🎬';return'📎';}
+
+// ══ FILE UPLOAD ══
+function onDragOver(e){e.preventDefault();document.getElementById('uploadZone').classList.add('dragover');}
+function onDragLeave(){document.getElementById('uploadZone').classList.remove('dragover');}
+function onDrop(e){e.preventDefault();document.getElementById('uploadZone').classList.remove('dragover');handleFiles(e.dataTransfer.files);}
+function onFileSelect(e){handleFiles(e.target.files);e.target.value='';}
+function handleFiles(fl){[...fl].forEach(file=>{if(file.size>10*1024*1024){showToast(`${file.name}: 10MB 초과`,'error');return;}const r=new FileReader();r.onload=ev=>{pendingFiles.push({name:file.name,size:file.size,type:file.type,data:ev.target.result});renderPendingFiles();};r.readAsDataURL(file);});}
+function renderPendingFiles(){document.getElementById('pendingFileList').innerHTML=pendingFiles.map((f,i)=>`<div class="file-item"><span style="font-size:16px;">${fileIcon(f.type)}</span><span class="file-item-name">${f.name}</span><span class="file-item-size">${fmtSize(f.size)}</span><button class="btn btn-danger btn-xs" onclick="pendingFiles.splice(${i},1);renderPendingFiles()">✕</button></div>`).join('');}
+async function saveFilesForTraining(tid,files){for(const f of files){const id=`file_${tid}_${Date.now()}_${Math.random().toString(36).slice(2)}`;await idbPut({id,trainingId:tid,name:f.name,size:f.size,type:f.type,data:f.data});const t=trainings.find(tr=>tr.id===tid);if(!t.files)t.files=[];t.files.push({id,name:f.name,size:f.size,type:f.type});}persist();}
+async function openFileModal(tid){const t=trainings.find(tr=>tr.id===tid);document.getElementById('fileModalTitle').textContent=t.name;const list=document.getElementById('fileModalList');if(!t.files||!t.files.length){list.innerHTML='<div class="empty" style="padding:20px;">첨부된 교보재가 없습니다</div>';document.getElementById('fileModal').classList.add('open');return;}list.innerHTML=t.files.map(f=>`<div class="file-item" style="cursor:pointer;" onclick="downloadFile('${f.id}','${f.name}')"><span style="font-size:18px;">${fileIcon(f.type)}</span><span class="file-item-name" style="color:var(--accent);">${f.name}</span><span class="file-item-size">${fmtSize(f.size)}</span><span style="color:var(--text3);font-size:11px;">⬇</span></div>`).join('');document.getElementById('fileModal').classList.add('open');}
+function closeFileModal(){document.getElementById('fileModal').classList.remove('open');}
+async function downloadFile(fileId,name){const rec=await idbGet(fileId);if(!rec){showToast('파일을 찾을 수 없습니다','error');return;}const a=document.createElement('a');a.href=rec.data;a.download=name;a.click();}
+
+// ══ 참석 체크 ══
+function toggleAttendeePanel(tid){
+  expandedTraining=(expandedTraining===tid)?null:tid;
+  renderAttendance();
+}
+
+function renderAttendance(){
+  const yr=document.getElementById('attYear').value;
+  const fl=document.getElementById('attField').value;
+  const kw=document.getElementById('attSearch').value.toLowerCase();
+  const el=document.getElementById('attendanceList');
+  const list=trainings.filter(t=>{
+    if(yr&&!t.date.startsWith(yr))return false;
+    if(fl&&t.field!==fl)return false;
+    if(kw&&!t.name.toLowerCase().includes(kw))return false;
+    return true;
+  }).sort((a,b)=>b.date.localeCompare(a.date));
+  if(!list.length){el.innerHTML=`<div class="empty"><span class="emoji">📭</span>해당하는 교육이 없습니다</div>`;return;}
+
+  const isInstructor=t=>t.createdBy===me.id||t.instructor===me.name;
+
+  el.innerHTML=list.map(t=>{
+    const att=attendances.find(a=>a.empId===me.id&&a.trainingId===t.id);
+    const hasFiles=t.files&&t.files.length>0;
+    const isMine=isInstructor(t);
+    const expanded=expandedTraining===t.id;
+
+    // 참석자 패널
+    const attList=attendances.filter(a=>a.trainingId===t.id);
+    const attNames=attList.map(a=>emps.find(e=>e.id===a.empId)?.name||'?');
+    const total=emps.length;
+    const pct=total?Math.round(attList.length/total*100):0;
+
+    const panelHtml=`<div class="attendee-panel ${expanded?'open':''}">
+      <div class="attendee-panel-title">
+        <span>참석자 현황</span>
+        <span style="color:var(--accent);font-family:'JetBrains Mono',monospace;">${attList.length}명 / ${total}명 (${pct}%)</span>
+      </div>
+      <div class="progress-bar-wrap">
+        <div class="progress-bar-bg"><div class="progress-bar-fill" style="width:${pct}%"></div></div>
+      </div>
+      <div class="attendee-chips">
+        ${attNames.length?attNames.map(n=>`<div class="attendee-chip">${n}</div>`).join(''):'<span style="color:var(--text3);font-size:12px;">참석자 없음</span>'}
+      </div>
+    </div>`;
+
+    return`<div class="training-item ${att?'checked':''} ${expanded?'expanded':''}">
+      <div class="training-header">
+        <div class="check-icon ${att?'done':'undone'}" style="cursor:${isMine?'pointer':'default'}" onclick="${isMine?`toggleAttendeePanel('${t.id}')`:''}" title="${isMine?'클릭하여 참석자 보기':''}">${att?'✓':'○'}</div>
+        <div class="training-meta" style="cursor:${isMine?'pointer':'default'}" onclick="${isMine?`toggleAttendeePanel('${t.id}')`:''}" title="${isMine?'클릭하여 참석자 보기':''}">
+          <div class="training-name">${t.name} ${isMine?`<span style="font-size:11px;color:var(--accent2);font-weight:400;">${expanded?'▲ 닫기':'▼ 참석자 보기'}</span>`:''}
+          </div>
+          <div class="training-detail">
+            <span class="tag ${ft(t.field)}">${t.field}</span>
+            <span>📅 ${t.date}</span>
+            ${t.hours||t.mins?`<span>⏱ ${fmtDuration(t.hours,t.mins)}</span>`:''}
+            <span>👤 ${t.instructor}</span>
+            ${hasFiles?`<span style="color:var(--warn);">📎 ${t.files.length}개</span>`:''}
+            ${att?`<span style="color:var(--success);font-weight:600;">✅ ${att.checkedAt}</span>`:''}
+          </div>
+        </div>
+        <div class="training-actions">
+          ${!att
+            ?`<button class="btn btn-success btn-sm" onclick="checkAtt('${t.id}')">참석 체크</button>`
+            :`<button class="btn btn-danger btn-xs" onclick="uncheckAtt('${t.id}')">취소</button>`}
+          ${hasFiles?`<button class="btn btn-outline btn-xs" onclick="openFileModal('${t.id}')">📎 교보재</button>`:''}
+          ${isMine?`<button class="btn btn-warn btn-xs" onclick="openEditModal('${t.id}')">✏️ 수정</button>`:''}
+          ${isMine||me.isAdmin?`<button class="btn btn-danger btn-xs" onclick="doDeleteTraining('${t.id}')">🗑 삭제</button>`:''}
+        </div>
+      </div>
+      ${panelHtml}
+    </div>`;
+  }).join('');
+}
+
+function checkAtt(tid){
+  if(attendances.find(a=>a.empId===me.id&&a.trainingId===tid)){showToast('이미 체크된 교육입니다','error');return;}
+  const t=trainings.find(t=>t.id===tid);
+  attendances.push({id:'a'+Date.now(),empId:me.id,trainingId:tid,checkedAt:nowStr()});
+  persist();showToast(`✅ "${t.name}" 참석 체크 완료!`,'success');renderAttendance();
+}
+function uncheckAtt(tid){
+  attendances=attendances.filter(a=>!(a.empId===me.id&&a.trainingId===tid));
+  persist();showToast('🗑 참석 취소','info');renderAttendance();
+}
+
+// ══ 교육 수정 모달 ══
+function openEditModal(tid){
+  const t=trainings.find(tr=>tr.id===tid);
+  document.getElementById('edit-id').value=tid;
+  document.getElementById('edit-name').value=t.name;
+  document.getElementById('edit-field').value=t.field;
+  setSegDate('edit-seg',t.date);
+  document.getElementById('edit-hours').value=t.hours||0;
+  document.getElementById('edit-mins').value=t.mins||0;
+  document.getElementById('editModal').classList.add('open');
+}
+function closeEditModal(){document.getElementById('editModal').classList.remove('open');}
+function saveEdit(){
+  const tid=document.getElementById('edit-id').value;
+  const name=document.getElementById('edit-name').value.trim();
+  const field=document.getElementById('edit-field').value;
+  const date=getSegDate('edit-seg');
+  const hours=parseInt(document.getElementById('edit-hours').value)||0;
+  const mins=parseInt(document.getElementById('edit-mins').value)||0;
+  if(!name||!field||!date.match(/^\d{4}-\d{2}-\d{2}$/)){showToast('모든 항목을 올바르게 입력하세요','error');return;}
+  const t=trainings.find(tr=>tr.id===tid);
+  t.name=name;t.field=field;t.date=date;t.hours=hours;t.mins=mins;
+  persist();populateFilters();closeEditModal();showToast(`✅ "${name}" 수정 완료`,'success');renderPage();
+}
+
+// ══ 교육 삭제 (참석자 있으면 슈퍼어드민 PIN 요구) ══
+function doDeleteTraining(tid){
+  const t=trainings.find(tr=>tr.id===tid);
+  const attCnt=attendances.filter(a=>a.trainingId===tid).length;
+  if(attCnt>0&&!me.isAdmin){
+    // 일반 강사: 슈퍼어드민 컨펌 필요
+    openSaModal(`"${t.name}" 교육에 참석자 ${attCnt}명이 있습니다.\n최고관리자(${SUPERADMIN}) PIN을 입력하여 삭제를 승인하세요.`,()=>execDeleteTraining(tid));
+  } else if(attCnt>0&&me.isAdmin){
+    // 슈퍼어드민 본인이면 그냥 confirm
+    if(!confirm(`"${t.name}" 교육을 삭제하시겠습니까?\n참석 기록 ${attCnt}건도 함께 삭제됩니다.`))return;
+    execDeleteTraining(tid);
+  } else {
+    if(!confirm(`"${t.name}" 교육을 삭제하시겠습니까?`))return;
+    execDeleteTraining(tid);
+  }
+}
+
+async function execDeleteTraining(tid){
+  const t=trainings.find(tr=>tr.id===tid);
+  if(t.files){for(const f of t.files){try{await idbDel(f.id);}catch{}}}
+  trainings=trainings.filter(tr=>tr.id!==tid);
+  attendances=attendances.filter(a=>a.trainingId!==tid);
+  persist();populateFilters();showToast(`🗑 "${t.name}" 삭제 완료`,'info');renderPage();
+}
+
+// ══ 내 교육 이력 ══
+function renderMyHistory(){
+  const yr=document.getElementById('myYear').value;
+  const fl=document.getElementById('myField').value;
+  const thisYr=new Date().getFullYear().toString();
+  const all=attendances.filter(a=>a.empId===me.id);
+  const filtered=all.filter(a=>{const t=trainings.find(tr=>tr.id===a.trainingId);if(!t)return false;if(yr&&!t.date.startsWith(yr))return false;if(fl&&t.field!==fl)return false;return true;});
+  const thisYrCnt=all.filter(a=>{const t=trainings.find(tr=>tr.id===a.trainingId);return t&&t.date.startsWith(thisYr);}).length;
+  const hrs=all.reduce((s,a)=>{const t=trainings.find(tr=>tr.id===a.trainingId);return s+(t?(parseInt(t.hours)||0):0);},0);
+  const fieldCnt=[...new Set(all.map(a=>trainings.find(tr=>tr.id===a.trainingId)?.field).filter(Boolean))].length;
+  document.getElementById('myStats').innerHTML=`
+    <div class="stat-card blue"><div class="stat-label">총 수료</div><div class="stat-value blue">${all.length}</div></div>
+    <div class="stat-card green"><div class="stat-label">올해(${thisYr})</div><div class="stat-value green">${thisYrCnt}</div></div>
+    <div class="stat-card yellow"><div class="stat-label">총 교육시간</div><div class="stat-value yellow">${hrs}h</div></div>
+    <div class="stat-card purple"><div class="stat-label">수강 분야</div><div class="stat-value purple">${fieldCnt}</div></div>`;
+  const tbody=document.getElementById('myHistoryBody');
+  if(!filtered.length){tbody.innerHTML=`<tr><td colspan="8"><div class="empty"><span class="emoji">📭</span>이력이 없습니다</div></td></tr>`;return;}
+  tbody.innerHTML=[...filtered].sort((a,b)=>{const ta=trainings.find(t=>t.id===a.trainingId),tb=trainings.find(t=>t.id===b.trainingId);return tb.date.localeCompare(ta.date);}).map((a,i)=>{
+    const t=trainings.find(tr=>tr.id===a.trainingId);
+    const hasFiles=t.files&&t.files.length>0;
+    return`<tr>
+      <td style="color:var(--text3);font-family:'JetBrains Mono',monospace;font-size:11px">${i+1}</td>
+      <td style="font-weight:600;color:var(--text)">${t.name}</td>
+      <td><span class="tag ${ft(t.field)}">${t.field}</span></td>
+      <td>${t.date}</td>
+      <td style="font-family:'JetBrains Mono',monospace;color:var(--warn)">${fmtDuration(t.hours,t.mins)}</td>
+      <td>${t.instructor}</td>
+      <td>${hasFiles?`<button class="btn btn-outline btn-xs" onclick="openFileModal('${t.id}')">📎 ${t.files.length}개</button>`:'<span style="color:var(--text3);font-size:11px;">-</span>'}</td>
+      <td style="font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--text3)">${a.checkedAt}</td>
+    </tr>`;
+  }).join('');
+}
+
+// ══ 교육 개설 ══
+async function registerTraining(){
+  const name=document.getElementById('tName').value.trim();
+  const field=document.getElementById('tField').value;
+  const date=getSegDate('seg');
+  const hours=parseInt(document.getElementById('tHours').value)||0;
+  const mins=parseInt(document.getElementById('tMins').value)||0;
+  if(!name||!field||!date.match(/^\d{4}-\d{2}-\d{2}$/)){showToast('모든 항목을 올바르게 입력하세요','error');return;}
+  const tid='t'+Date.now();
+  trainings.push({id:tid,name,field,date,hours,mins,instructor:me.name,createdBy:me.id,files:[]});
+  persist();populateFilters();
+  if(pendingFiles.length>0){await saveFilesForTraining(tid,pendingFiles);pendingFiles=[];document.getElementById('pendingFileList').innerHTML='';}
+  document.getElementById('tName').value='';document.getElementById('tField').value='';
+  setSegDate('seg','');document.getElementById('tHours').value='';document.getElementById('tMins').value='';
+  showToast(`✅ "${name}" 교육이 개설되었습니다`,'success');renderTrainingList();
+}
+
+function renderTrainingList(){
+  const yr=document.getElementById('regYear')?.value||'';
+  const fl=document.getElementById('regField')?.value||'';
+  const list=trainings.filter(t=>{if(yr&&!t.date.startsWith(yr))return false;if(fl&&t.field!==fl)return false;return true;}).sort((a,b)=>b.date.localeCompare(a.date));
+  const tbody=document.getElementById('trainingListBody');
+  if(!list.length){tbody.innerHTML=`<tr><td colspan="9"><div class="empty">등록된 교육이 없습니다</div></td></tr>`;return;}
+  tbody.innerHTML=list.map(t=>{
+    const cnt=attendances.filter(a=>a.trainingId===t.id).length;
+    const canEdit=me.isAdmin||t.createdBy===me.id;
+    const canDel=me.isAdmin||t.createdBy===me.id;
+    const hasFiles=t.files&&t.files.length>0;
+    return`<tr>
+      <td style="font-weight:600;color:var(--text)">${t.name}</td>
+      <td><span class="tag ${ft(t.field)}">${t.field}</span></td>
+      <td>${t.date}</td>
+      <td style="font-family:'JetBrains Mono',monospace;color:var(--warn)">${fmtDuration(t.hours,t.mins)}</td>
+      <td>${t.instructor}</td>
+      <td>${hasFiles?`<button class="btn btn-outline btn-xs" onclick="openFileModal('${t.id}')">📎 ${t.files.length}개</button>`:'<span style="color:var(--text3);font-size:11px;">없음</span>'}</td>
+      <td><span style="font-family:'JetBrains Mono',monospace;color:var(--accent)">${cnt}명</span></td>
+      <td>${canEdit?`<button class="btn btn-warn btn-xs" onclick="openEditModal('${t.id}')">✏️ 수정</button>`:'<span style="color:var(--text3);font-size:11px;">-</span>'}</td>
+      <td>${canDel?`<button class="btn btn-danger btn-xs" onclick="doDeleteTraining('${t.id}')">삭제</button>`:'<span style="color:var(--text3);font-size:11px;">-</span>'}</td>
+    </tr>`;
+  }).join('');
+}
+
+// ══ 전체 이력 ══
+function renderAdminView(){
+  const yr=document.getElementById('adminYear').value;
+  const fl=document.getElementById('adminField').value;
+  const kw=document.getElementById('adminSearch').value.toLowerCase();
+  const filtered=attendances.filter(a=>{
+    const t=trainings.find(tr=>tr.id===a.trainingId);const e=emps.find(em=>em.id===a.empId);
+    if(!t||!e)return false;
+    if(yr&&!t.date.startsWith(yr))return false;if(fl&&t.field!==fl)return false;
+    if(kw&&!e.name.includes(kw)&&!t.name.toLowerCase().includes(kw))return false;
+    return true;
+  }).sort((a,b)=>{const ta=trainings.find(t=>t.id===a.trainingId),tb=trainings.find(t=>t.id===b.trainingId);return tb.date.localeCompare(ta.date);});
+  document.getElementById('adminStats').innerHTML=`
+    <div class="stat-card blue"><div class="stat-label">전체 참석 기록</div><div class="stat-value blue">${attendances.length}</div></div>
+    <div class="stat-card purple"><div class="stat-label">수강 직원 수</div><div class="stat-value purple">${[...new Set(attendances.map(a=>a.empId))].length}</div></div>
+    <div class="stat-card green"><div class="stat-label">개설 교육 수</div><div class="stat-value green">${trainings.length}</div></div>
+    <div class="stat-card yellow"><div class="stat-label">조회 결과</div><div class="stat-value yellow">${filtered.length}</div></div>`;
+  const tbody=document.getElementById('adminViewBody');
+  if(!filtered.length){tbody.innerHTML=`<tr><td colspan="8"><div class="empty"><span class="emoji">🔍</span>해당하는 이력이 없습니다</div></td></tr>`;return;}
+  tbody.innerHTML=filtered.map((a,i)=>{
+    const t=trainings.find(tr=>tr.id===a.trainingId);const e=emps.find(em=>em.id===a.empId);
+    return`<tr>
+      <td style="color:var(--text3);font-family:'JetBrains Mono',monospace;font-size:11px">${i+1}</td>
+      <td style="font-weight:600;color:var(--text)">${e.name}</td>
+      <td style="color:var(--text)">${t.name}</td>
+      <td><span class="tag ${ft(t.field)}">${t.field}</span></td>
+      <td>${t.date}</td>
+      <td style="font-family:'JetBrains Mono',monospace;color:var(--warn)">${fmtDuration(t.hours,t.mins)}</td>
+      <td>${t.instructor}</td>
+      <td style="font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--text3)">${a.checkedAt}</td>
+    </tr>`;
+  }).join('');
+}
+
+// ══ 강사 현황 ══
+function renderInstructors(){
+  const yr=document.getElementById('instYear').value;
+  const kw=document.getElementById('instSearch').value;
+  const filtered=trainings.filter(t=>{if(yr&&!t.date.startsWith(yr))return false;if(kw&&!t.instructor.includes(kw))return false;return true;});
+  const map={};
+  filtered.forEach(t=>{if(!map[t.instructor])map[t.instructor]={name:t.instructor,count:0,totalH:0,trainings:[]};map[t.instructor].count++;map[t.instructor].totalH+=(parseInt(t.hours)||0);map[t.instructor].trainings.push(t);});
+  const list=Object.values(map).sort((a,b)=>b.count-a.count);
+  const grid=document.getElementById('instructorGrid');
+  if(!list.length){grid.innerHTML=`<div class="empty" style="grid-column:1/-1;"><span class="emoji">🎓</span>강사 데이터가 없습니다</div>`;document.getElementById('instructorDetail').innerHTML='';return;}
+  grid.innerHTML=list.map(inst=>`<div class="instructor-card">
+    <div class="instructor-avatar">${inst.name.slice(0,1)}</div>
+    <div>
+      <div class="instructor-name">${inst.name}</div>
+      <div class="instructor-count">${inst.count}</div>
+      <div class="instructor-sub">개설 교육 · 총 ${inst.totalH}h</div>
+    </div>
+  </div>`).join('');
+  document.getElementById('instructorDetail').innerHTML=list.map(inst=>`
+    <div style="margin-bottom:20px;">
+      <div style="font-weight:700;font-size:13px;color:var(--text);margin-bottom:8px;">🎓 ${inst.name} <span style="color:var(--text3);font-weight:400;font-size:12px;">(총 ${inst.count}개 · ${inst.totalH}h)</span></div>
+      <div class="table-wrap"><table>
+        <thead><tr><th>#</th><th>교육명</th><th>분야</th><th>날짜</th><th>시간</th><th>참석자</th><th>교보재</th></tr></thead>
+        <tbody>${inst.trainings.sort((a,b)=>b.date.localeCompare(a.date)).map((t,i)=>{
+          const cnt=attendances.filter(a=>a.trainingId===t.id).length;
+          const hasFiles=t.files&&t.files.length>0;
+          return`<tr>
+            <td style="color:var(--text3);font-size:11px;font-family:'JetBrains Mono',monospace">${i+1}</td>
+            <td style="color:var(--text);font-weight:600">${t.name}</td>
+            <td><span class="tag ${ft(t.field)}">${t.field}</span></td>
+            <td>${t.date}</td>
+            <td style="font-family:'JetBrains Mono',monospace;color:var(--warn)">${fmtDuration(t.hours,t.mins)}</td>
+            <td><span style="font-family:'JetBrains Mono',monospace;color:var(--accent)">${cnt}명</span></td>
+            <td>${hasFiles?`<button class="btn btn-outline btn-xs" onclick="openFileModal('${t.id}')">📎 ${t.files.length}개</button>`:'<span style="color:var(--text3);font-size:11px;">-</span>'}</td>
+          </tr>`;
+        }).join('')}</tbody>
+      </table></div>
+    </div>`).join('');
+}
+
+// ══ 직원 관리 ══
+function renderAdminUsers(){
+  const isSA=me.isAdmin,canManage=canManageUsers(me),canGrant=canGrantPerms(me);
+  document.getElementById('th-perms').style.display=(isSA||canGrant)?'':'none';
+  document.getElementById('th-del').style.display=(isSA||canManage)?'':'none';
+  document.getElementById('addEmpCard').style.display=(isSA||canManage)?'':'none';
+  const guide=document.getElementById('permGuide');
+  if(isSA)guide.textContent='(최고관리자: 모든 관리 가능)';
+  else if(canManage&&canGrant)guide.textContent='(직원관리+권한위임 가능)';
+  else if(canManage)guide.textContent='(직원관리 권한 보유)';
+  else if(canGrant)guide.textContent='(권한위임 권한 보유)';
+  else guide.textContent='';
+
+  document.getElementById('adminUserBody').innerHTML=emps.map(e=>{
+    const isSuperA=e.name===SUPERADMIN;const p=e.perms||{};
+    const pl=[];
+    if(e.isAdmin)pl.push('<span class="tag tag-purple" style="font-size:10px;">최고관리자</span>');
+    else{if(p.viewAll)pl.push('<span class="tag tag-blue" style="font-size:10px;">이력조회</span>');if(p.viewInst)pl.push('<span class="tag tag-blue" style="font-size:10px;">강사현황</span>');if(p.manageUsers)pl.push('<span class="tag tag-green" style="font-size:10px;">직원관리</span>');if(p.grantPerms)pl.push('<span class="tag tag-yellow" style="font-size:10px;">권한위임</span>');if(!pl.length)pl.push('<span class="tag tag-gray" style="font-size:10px;">직원</span>');}
+    const showPB=(isSA&&!isSuperA)||(canGrant&&!isSuperA&&!e.isAdmin);
+    const permCell=(isSA||canGrant)?`<td><div style="display:flex;gap:4px;flex-wrap:wrap;align-items:center;">${pl.join('')}${showPB?`<button class="btn btn-outline btn-xs" style="margin-left:4px;" onclick="openPermModal('${e.id}')">수정</button>`:''}</div></td>`:'';
+    const delCell=(isSA||canManage)?`<td>${isSuperA?'<span style="color:var(--text3);font-size:11px;">삭제 불가</span>':`<button class="btn btn-danger btn-xs" onclick="deleteEmployee('${e.id}')">삭제</button>`}</td>`:'';
+    return`<tr>
+      <td style="font-weight:600;color:var(--text)">${e.name}</td>
+      <td>${e.isAdmin?'<span class="tag tag-purple">최고관리자</span>':(p.viewAll||p.manageUsers||p.grantPerms||p.viewInst)?'<span class="tag tag-green">부관리자</span>':'<span class="tag tag-gray">직원</span>'}</td>
+      ${permCell}<td><button class="btn btn-outline btn-xs" onclick="openPinModal('${e.id}')">PIN 변경</button></td>${delCell}
+    </tr>`;
+  }).join('');
+}
+function addEmployee(){const name=document.getElementById('newEmpName').value.trim();if(!name){showToast('이름을 입력하세요','error');return;}if(emps.find(e=>e.name===name)){showToast('이미 존재하는 이름입니다','error');return;}emps.push({id:'e_'+Date.now(),name,isAdmin:false,pin:'0000',perms:{viewAll:false,manageUsers:false,grantPerms:false,viewInst:false}});persist();document.getElementById('newEmpName').value='';showToast(`✅ "${name}" 직원이 추가되었습니다`,'success');renderAdminUsers();renderNameGrid('');}
+function deleteEmployee(id){const e=emps.find(em=>em.id===id);if(e.name===SUPERADMIN){showToast('최고관리자는 삭제할 수 없습니다','error');return;}const attCnt=attendances.filter(a=>a.empId===id).length;if(!confirm(`"${e.name}" 직원을 삭제하시겠습니까?${attCnt>0?`\n참석 기록 ${attCnt}건도 함께 삭제됩니다.`:''}`))return;emps=emps.filter(em=>em.id!==id);attendances=attendances.filter(a=>a.empId!==id);persist();showToast(`🗑 "${e.name}" 삭제 완료`,'info');renderAdminUsers();renderNameGrid('');}
+
+// ── 관리자 PIN ──
+function openPinModal(id){mTarget=id;mPin='';document.getElementById('pinModalUser').textContent=emps.find(e=>e.id===id).name;document.getElementById('pinModalError').textContent='';dots('md',mPin);document.getElementById('pinModal').classList.add('open');}
+function closePinModal(){mPin='';mTarget=null;document.getElementById('pinModal').classList.remove('open');}
+function mKey(k){if(mPin.length>=4)return;mPin+=k;dots('md',mPin);if(mPin.length===4)setTimeout(()=>{const e=emps.find(em=>em.id===mTarget);e.pin=mPin;persist();closePinModal();showToast(`🔐 ${e.name} PIN 변경 완료`,'success');renderAdminUsers();},160);}
+function mDel(){mPin=mPin.slice(0,-1);dots('md',mPin);}
+function mClear(){mPin='';dots('md',mPin);}
+
+// ── 권한 위임 ──
+function openPermModal(id){
+  permTarget=id;const e=emps.find(em=>em.id===id);document.getElementById('permModalUser').textContent=e.name;
+  const p=e.perms||{};
+  document.getElementById('perm-viewAll').checked=!!p.viewAll;document.getElementById('perm-viewInst').checked=!!p.viewInst;
+  document.getElementById('perm-manageUsers').checked=!!p.manageUsers;document.getElementById('perm-grantPerms').checked=!!p.grantPerms;
+  if(!me.isAdmin){['viewAll','viewInst','manageUsers','grantPerms'].forEach(pr=>{document.getElementById('perm-'+pr).disabled=!me.perms?.[pr];document.getElementById('prow-'+pr).style.opacity=me.perms?.[pr]?'1':'0.4';});}
+  else{['viewAll','viewInst','manageUsers','grantPerms'].forEach(pr=>{document.getElementById('perm-'+pr).disabled=false;document.getElementById('prow-'+pr).style.opacity='1';});}
+  document.getElementById('permModal').classList.add('open');
+}
+function closePermModal(){permTarget=null;document.getElementById('permModal').classList.remove('open');}
+function updatePermToggle(){if(!permTarget)return;const e=emps.find(em=>em.id===permTarget);e.perms={viewAll:document.getElementById('perm-viewAll').checked,viewInst:document.getElementById('perm-viewInst').checked,manageUsers:document.getElementById('perm-manageUsers').checked,grantPerms:document.getElementById('perm-grantPerms').checked};persist();renderAdminUsers();if(permTarget===me.id)enterApp();}
+
+// ══ TOAST ══
+let toastT;
+function showToast(msg,type='info'){const el=document.getElementById('toast');el.textContent=msg;el.className=`toast ${type} show`;clearTimeout(toastT);toastT=setTimeout(()=>el.classList.remove('show'),3200);}
+
+// ══ INIT ══
+openIDB().then(()=>renderNameGrid('')).catch(()=>renderNameGrid(''));
+</script>
+</body>
+</html>
