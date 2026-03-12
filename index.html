@@ -410,7 +410,7 @@ tbody tr:hover{background:rgba(255,255,255,.02);}
           <p style="font-size:12px;color:var(--text3);margin-bottom:14px;">초기 PIN은 <strong style="color:var(--accent);">0000</strong>입니다. <span id="permGuide"></span></p>
           <div class="table-wrap">
             <table>
-              <thead><tr><th>이름</th><th>등급</th><th id="th-perms" style="display:none;">위임 권한</th><th>PIN 변경</th><th id="th-del" style="display:none;">삭제</th></tr></thead>
+              <thead><tr><th>이름</th><th>등급</th><th>총 교육시간</th><th id="th-perms" style="display:none;">위임 권한</th><th>PIN 변경</th><th id="th-del" style="display:none;">삭제</th></tr></thead>
               <tbody id="adminUserBody"></tbody>
             </table>
           </div>
@@ -1087,9 +1087,12 @@ function renderAdminUsers(){
     const showPB=(isSA&&!isSuperA)||(canGrant&&!isSuperA&&!e.isAdmin);
     const permCell=(isSA||canGrant)?`<td><div style="display:flex;gap:4px;flex-wrap:wrap;align-items:center;">${pl.join('')}${showPB?`<button class="btn btn-outline btn-xs" style="margin-left:4px;" onclick="openPermModal('${e.id}')">수정</button>`:''}</div></td>`:'';
     const delCell=(isSA||canManage)?`<td>${isSuperA?'<span style="color:var(--text3);font-size:11px;">삭제 불가</span>':`<button class="btn btn-danger btn-xs" onclick="deleteEmployee('${e.id}')">삭제</button>`}</td>`:'';
+    const totalMins=attendances.filter(a=>a.empId===e.id).reduce((s,a)=>{const t=trainings.find(tr=>tr.id===a.trainingId);return s+(t?(parseInt(t.hours)||0)*60+(parseInt(t.mins)||0):0);},0);
+    const totalStr=totalMins?`${Math.floor(totalMins/60)}h ${totalMins%60?totalMins%60+'m':''}`:'0h';
     return`<tr>
       <td style="font-weight:600;color:var(--text)">${e.name}</td>
       <td>${e.isAdmin?'<span class="tag tag-purple">최고관리자</span>':(p.viewAll||p.manageUsers||p.grantPerms||p.viewInst)?'<span class="tag tag-green">부관리자</span>':'<span class="tag tag-gray">직원</span>'}</td>
+      <td style="font-family:'JetBrains Mono',monospace;color:var(--warn);font-weight:600;">${totalStr}</td>
       ${permCell}<td><button class="btn btn-outline btn-xs" onclick="openPinModal('${e.id}')">PIN 변경</button></td>${delCell}
     </tr>`;
   }).join('');
