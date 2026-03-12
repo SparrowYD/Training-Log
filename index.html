@@ -5,9 +5,16 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>교육 이력 관리 시스템</title>
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore-compat.js"></script>
 <style>
 :root{--bg:#0f1117;--surface:#1a1d27;--surface2:#22263a;--surface3:#2a2f47;--border:#2e3354;--accent:#4f8ef7;--accent2:#7c5cfc;--success:#34d399;--warn:#fbbf24;--danger:#f87171;--text:#e2e8f0;--text2:#94a3b8;--text3:#64748b;--radius:10px;}
 *{box-sizing:border-box;margin:0;padding:0;}
+#loadingOverlay{position:fixed;inset:0;background:var(--bg);display:flex;align-items:center;justify-content:center;z-index:9999;flex-direction:column;gap:16px;}
+#loadingOverlay.hidden{display:none;}
+.loading-spinner{width:40px;height:40px;border:3px solid var(--border);border-top-color:var(--accent);border-radius:50%;animation:spin 0.8s linear infinite;}
+@keyframes spin{to{transform:rotate(360deg)}}
+.loading-text{color:var(--text2);font-size:14px;}
 body{font-family:'Noto Sans KR',sans-serif;background:var(--bg);color:var(--text);min-height:100vh;font-size:14px;}
 
 /* LOGIN */
@@ -568,8 +575,22 @@ tbody tr:hover{background:rgba(255,255,255,.02);}
 </div>
 
 <div class="toast" id="toast"></div>
+<div id="loadingOverlay"><div class="loading-spinner"></div><div class="loading-text">데이터 불러오는 중...</div></div>
 
 <script>
+// ══ FIREBASE ══
+const firebaseConfig = {
+  apiKey: "AIzaSyDhj_xZTzjVieEjxNeT0CR4F8g4XHJWbVA",
+  authDomain: "igc-s-training-log.firebaseapp.com",
+  projectId: "igc-s-training-log",
+  storageBucket: "igc-s-training-log.firebasestorage.app",
+  messagingSenderId: "1031943714792",
+  appId: "1:1031943714792:web:d157525297444d3ef9565d",
+  measurementId: "G-1S99DC8S5F"
+};
+firebase.initializeApp(firebaseConfig);
+const db = firebase.firestore();
+
 // ══ CONSTANTS ══
 const SUPERADMIN='김용도';
 function ls(k,d){try{return JSON.parse(localStorage.getItem(k))??d;}catch{return d;}}
@@ -604,7 +625,8 @@ function canGrantPerms(u){return hasPerm(u,'grantPerms');}
 let emps=initEmps();
 let trainings=ls('erp_trainings',[]);
 let attendances=ls('erp_atts',[]);
-function persist(){ss('erp_emps',emps);ss('erp_trainings',trainings);ss('erp_atts',attendances);}
+function persist(){ss('erp_emps',emps);ss('erp_trainings',trainings);ss('erp_atts',attendances);persistFirestore();}
+async function persistFirestore(){try{await Promise.all([db.collection('appdata').doc('employees').set({data:emps}),db.collection('appdata').doc('trainings').set({data:trainings}),db.collection('appdata').doc('attendances').set({data:attendances})]);}catch(e){console.error('Firestore 저장 오류:',e);}}
 
 // 교육시간 포맷
 function fmtDuration(h,m){
@@ -1142,7 +1164,27 @@ let toastT;
 function showToast(msg,type='info'){const el=document.getElementById('toast');el.textContent=msg;el.className=`toast ${type} show`;clearTimeout(toastT);toastT=setTimeout(()=>el.classList.remove('show'),3200);}
 
 // ══ INIT ══
-openIDB().then(()=>renderNameGrid('')).catch(()=>renderNameGrid(''));
+async function loadFromFirestore(){
+  try{
+    const [empSnap,trainSnap,attSnap]=await Promise.all([
+      db.collection('appdata').doc('employees').get(),
+      db.collection('appdata').doc('trainings').get(),
+      db.collection('appdata').doc('attendances').get()
+    ]);
+    if(empSnap.exists){
+      emps=empSnap.data().data;
+      emps.forEach(e=>{if(!e.perms)e.perms={viewAll:false,manageUsers:false,grantPerms:false,viewInst:false};if(e.perms.viewInst===undefined)e.perms.viewInst=false;});
+      ss('erp_emps',emps);
+    } else {
+      await db.collection('appdata').doc('employees').set({data:emps});
+    }
+    if(trainSnap.exists){trainings=trainSnap.data().data;ss('erp_trainings',trainings);}
+    else{await db.collection('appdata').doc('trainings').set({data:[]});}
+    if(attSnap.exists){attendances=attSnap.data().data;ss('erp_atts',attendances);}
+    else{await db.collection('appdata').doc('attendances').set({data:[]});}
+  }catch(e){console.error('Firestore 불러오기 오류:',e);}
+}
+openIDB().then(()=>loadFromFirestore()).then(()=>{document.getElementById('loadingOverlay').classList.add('hidden');renderNameGrid('');}).catch(()=>{document.getElementById('loadingOverlay').classList.add('hidden');renderNameGrid('');});
 </script>
 </body>
 </html>
