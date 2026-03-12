@@ -165,8 +165,6 @@ tbody tr:hover{background:rgba(255,255,255,.02);}
 .progress-bar-fill{height:100%;background:var(--accent);border-radius:3px;transition:width .3s;}
 
 /* FILE */
-.file-upload-zone{border:2px dashed var(--border);border-radius:8px;padding:16px;text-align:center;cursor:pointer;transition:border-color .15s;margin-top:10px;}
-.file-upload-zone:hover,.file-upload-zone.dragover{border-color:var(--accent);background:rgba(79,142,247,.04);}
 .file-list{margin-top:10px;display:flex;flex-direction:column;gap:6px;}
 .file-item{display:flex;align-items:center;gap:8px;background:var(--surface2);border:1px solid var(--border);border-radius:7px;padding:8px 12px;font-size:12px;}
 .file-item-name{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--text);}
@@ -299,7 +297,7 @@ tbody tr:hover{background:rgba(255,255,255,.02);}
         </div>
         <div class="table-wrap">
           <table>
-            <thead><tr><th>#</th><th>교육명</th><th>분야</th><th>날짜</th><th>시간</th><th>강사</th><th>교보재</th><th>참석체크 일시</th></tr></thead>
+            <thead><tr><th>#</th><th>교육명</th><th>분야</th><th>날짜</th><th>시간</th><th>강사</th><th>참석체크 일시</th></tr></thead>
             <tbody id="myHistoryBody"></tbody>
           </table>
         </div>
@@ -346,15 +344,7 @@ tbody tr:hover{background:rgba(255,255,255,.02);}
             👤 강사: <span id="instructorLabel" style="color:var(--accent);font-weight:700;"></span>
             <span style="margin-left:6px;">(개설자가 강사로 자동 등록됩니다)</span>
           </div>
-          <div style="margin-top:14px;">
-            <label style="display:block;margin-bottom:6px;">📎 교보재 첨부 (선택)</label>
-            <div class="file-upload-zone" id="uploadZone" onclick="document.getElementById('fileInput').click()" ondragover="onDragOver(event)" ondragleave="onDragLeave(event)" ondrop="onDrop(event)">
-              <div style="font-size:24px;margin-bottom:6px;">📂</div>
-              <div style="font-size:12px;color:var(--text3);">클릭하거나 파일을 드래그하여 업로드<br><span style="font-size:11px;">PDF, PPT, DOCX, 이미지 등 (최대 10MB/파일)</span></div>
-            </div>
-            <input type="file" id="fileInput" multiple style="display:none" onchange="onFileSelect(event)">
-            <div class="file-list" id="pendingFileList"></div>
-          </div>
+
           <div class="section-actions">
             <button class="btn btn-primary" onclick="registerTraining()">➕ 교육 개설</button>
           </div>
@@ -367,7 +357,7 @@ tbody tr:hover{background:rgba(255,255,255,.02);}
           </div>
           <div class="table-wrap">
             <table>
-              <thead><tr><th>교육명</th><th>분야</th><th>날짜</th><th>시간</th><th>강사</th><th>교보재</th><th>참석자</th><th>수정</th><th>삭제</th></tr></thead>
+              <thead><tr><th>교육명</th><th>분야</th><th>날짜</th><th>시간</th><th>강사</th><th>참석자</th><th>수정</th><th>삭제</th></tr></thead>
               <tbody id="trainingListBody"></tbody>
             </table>
           </div>
@@ -565,14 +555,6 @@ tbody tr:hover{background:rgba(255,255,255,.02);}
 </div>
 
 <!-- 파일 목록 모달 -->
-<div class="modal-bg" id="fileModal">
-  <div class="modal modal-wide">
-    <div class="modal-title">📎 교보재 — <span id="fileModalTitle" style="color:var(--accent);"></span></div>
-    <div class="modal-sub">파일을 클릭하면 다운로드됩니다.</div>
-    <div class="file-list" id="fileModalList"></div>
-    <div class="modal-actions"><button class="btn btn-outline btn-sm" onclick="closeFileModal()">닫기</button></div>
-  </div>
-</div>
 
 <div class="toast" id="toast"></div>
 <div id="loadingOverlay"><div class="loading-spinner"></div><div class="loading-text">데이터 불러오는 중...</div></div>
@@ -596,12 +578,7 @@ const SUPERADMIN='김용도';
 function ls(k,d){try{return JSON.parse(localStorage.getItem(k))??d;}catch{return d;}}
 function ss(k,v){localStorage.setItem(k,JSON.stringify(v));}
 
-// IndexedDB
-let idb;
-function openIDB(){return new Promise((res,rej)=>{const r=indexedDB.open('edutrack',1);r.onupgradeneeded=e=>e.target.result.createObjectStore('files',{keyPath:'id'});r.onsuccess=e=>{idb=e.target.result;res(idb);};r.onerror=rej;});}
-function idbPut(o){return new Promise((res,rej)=>{const t=idb.transaction('files','readwrite');t.objectStore('files').put(o).onsuccess=()=>res();t.onerror=rej;});}
-function idbGet(id){return new Promise((res,rej)=>{const t=idb.transaction('files','readonly');const r=t.objectStore('files').get(id);r.onsuccess=()=>res(r.result);r.onerror=rej;});}
-function idbDel(id){return new Promise((res,rej)=>{const t=idb.transaction('files','readwrite');t.objectStore('files').delete(id).onsuccess=()=>res();t.onerror=rej;});}
+
 
 // ══ DATA ══
 const DEFAULT_NAMES=['김용도','김재권','김병욱','이수현','신용욱','강춘권','김명은','최주리','유지효','장성수','아셀','최가은','정예림','윤정민','김민지','박현수','이한철','우성빈','하용탁','함수지','정주이','안나','디아나','이혜린','강현진','한재웅','허인경','백하은','차정현','권도훈','왕윤상','최진영','조명진','이종민','김수진','정미경','류영훈','김수민','최소정','김여정'];
@@ -643,7 +620,7 @@ let loginUser=null,loginPin='';
 let mPin='',mTarget=null;
 let mpPin='',mpStep=1;
 let permTarget=null;
-let pendingFiles=[];
+
 let expandedTraining=null; // 참석자 패널 토글용
 let saPin='',saCallback=null; // 슈퍼어드민 컨펌
 
@@ -728,7 +705,7 @@ function enterApp(){
   navigate('attendance',document.getElementById('nav-attendance'));
 }
 function logout(){
-  me=null;loginUser=null;loginPin='';pendingFiles=[];expandedTraining=null;
+  me=null;loginUser=null;loginPin='';expandedTraining=null;
   document.getElementById('appScreen').classList.remove('visible');
   document.getElementById('loginScreen').style.display='flex';
   document.getElementById('stepPin').classList.remove('active');
@@ -809,19 +786,6 @@ function fillSel(id,vals,ph){const el=document.getElementById(id);if(!el)return;
 function ft(f){return{'안전/보건':'tag-green','법정의무':'tag-yellow','리더십':'tag-purple','IT/디지털':'tag-blue','CS/서비스':'tag-blue','직무역량':'tag-blue','기타':'tag-gray'}[f]||'tag-gray';}
 function nowStr(){const d=new Date(),p=n=>String(n).padStart(2,'0');return`${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`;}
 function fmtSize(b){if(b<1024)return b+'B';if(b<1048576)return(b/1024).toFixed(1)+'KB';return(b/1048576).toFixed(1)+'MB';}
-function fileIcon(t){if(t.includes('pdf'))return'📄';if(t.includes('word')||t.includes('document'))return'📝';if(t.includes('presentation')||t.includes('powerpoint'))return'📊';if(t.includes('sheet')||t.includes('excel'))return'📈';if(t.includes('image'))return'🖼';if(t.includes('video'))return'🎬';return'📎';}
-
-// ══ FILE UPLOAD ══
-function onDragOver(e){e.preventDefault();document.getElementById('uploadZone').classList.add('dragover');}
-function onDragLeave(){document.getElementById('uploadZone').classList.remove('dragover');}
-function onDrop(e){e.preventDefault();document.getElementById('uploadZone').classList.remove('dragover');handleFiles(e.dataTransfer.files);}
-function onFileSelect(e){handleFiles(e.target.files);e.target.value='';}
-function handleFiles(fl){[...fl].forEach(file=>{if(file.size>10*1024*1024){showToast(`${file.name}: 10MB 초과`,'error');return;}const r=new FileReader();r.onload=ev=>{pendingFiles.push({name:file.name,size:file.size,type:file.type,data:ev.target.result});renderPendingFiles();};r.readAsDataURL(file);});}
-function renderPendingFiles(){document.getElementById('pendingFileList').innerHTML=pendingFiles.map((f,i)=>`<div class="file-item"><span style="font-size:16px;">${fileIcon(f.type)}</span><span class="file-item-name">${f.name}</span><span class="file-item-size">${fmtSize(f.size)}</span><button class="btn btn-danger btn-xs" onclick="pendingFiles.splice(${i},1);renderPendingFiles()">✕</button></div>`).join('');}
-async function saveFilesForTraining(tid,files){for(const f of files){const id=`file_${tid}_${Date.now()}_${Math.random().toString(36).slice(2)}`;await idbPut({id,trainingId:tid,name:f.name,size:f.size,type:f.type,data:f.data});const t=trainings.find(tr=>tr.id===tid);if(!t.files)t.files=[];t.files.push({id,name:f.name,size:f.size,type:f.type});}persist();}
-async function openFileModal(tid){const t=trainings.find(tr=>tr.id===tid);document.getElementById('fileModalTitle').textContent=t.name;const list=document.getElementById('fileModalList');if(!t.files||!t.files.length){list.innerHTML='<div class="empty" style="padding:20px;">첨부된 교보재가 없습니다</div>';document.getElementById('fileModal').classList.add('open');return;}list.innerHTML=t.files.map(f=>`<div class="file-item" style="cursor:pointer;" onclick="downloadFile('${f.id}','${f.name}')"><span style="font-size:18px;">${fileIcon(f.type)}</span><span class="file-item-name" style="color:var(--accent);">${f.name}</span><span class="file-item-size">${fmtSize(f.size)}</span><span style="color:var(--text3);font-size:11px;">⬇</span></div>`).join('');document.getElementById('fileModal').classList.add('open');}
-function closeFileModal(){document.getElementById('fileModal').classList.remove('open');}
-async function downloadFile(fileId,name){const rec=await idbGet(fileId);if(!rec){showToast('파일을 찾을 수 없습니다','error');return;}const a=document.createElement('a');a.href=rec.data;a.download=name;a.click();}
 
 // ══ 참석 체크 ══
 function toggleAttendeePanel(tid){
@@ -846,7 +810,7 @@ function renderAttendance(){
 
   el.innerHTML=list.map(t=>{
     const att=attendances.find(a=>a.empId===me.id&&a.trainingId===t.id);
-    const hasFiles=t.files&&t.files.length>0;
+    
     const isMine=isInstructor(t);
     const expanded=expandedTraining===t.id;
 
@@ -880,7 +844,7 @@ function renderAttendance(){
             <span>📅 ${t.date}</span>
             ${t.hours||t.mins?`<span>⏱ ${fmtDuration(t.hours,t.mins)}</span>`:''}
             <span>👤 ${t.instructor}</span>
-            ${hasFiles?`<span style="color:var(--warn);">📎 ${t.files.length}개</span>`:''}
+            
             ${att?`<span style="color:var(--success);font-weight:600;">✅ ${att.checkedAt}</span>`:''}
           </div>
         </div>
@@ -888,7 +852,7 @@ function renderAttendance(){
           ${!att
             ?`<button class="btn btn-success btn-sm" onclick="checkAtt('${t.id}')">참석 체크</button>`
             :`<button class="btn btn-danger btn-xs" onclick="uncheckAtt('${t.id}')">취소</button>`}
-          ${hasFiles?`<button class="btn btn-outline btn-xs" onclick="openFileModal('${t.id}')">📎 교보재</button>`:''}
+          
           ${isMine?`<button class="btn btn-warn btn-xs" onclick="openEditModal('${t.id}')">✏️ 수정</button>`:''}
           ${isMine||me.isAdmin?`<button class="btn btn-danger btn-xs" onclick="doDeleteTraining('${t.id}')">🗑 삭제</button>`:''}
         </div>
@@ -953,7 +917,6 @@ function doDeleteTraining(tid){
 
 async function execDeleteTraining(tid){
   const t=trainings.find(tr=>tr.id===tid);
-  if(t.files){for(const f of t.files){try{await idbDel(f.id);}catch{}}}
   trainings=trainings.filter(tr=>tr.id!==tid);
   attendances=attendances.filter(a=>a.trainingId!==tid);
   persist();populateFilters();showToast(`🗑 "${t.name}" 삭제 완료`,'info');renderPage();
@@ -978,7 +941,7 @@ function renderMyHistory(){
   if(!filtered.length){tbody.innerHTML=`<tr><td colspan="8"><div class="empty"><span class="emoji">📭</span>이력이 없습니다</div></td></tr>`;return;}
   tbody.innerHTML=[...filtered].sort((a,b)=>{const ta=trainings.find(t=>t.id===a.trainingId),tb=trainings.find(t=>t.id===b.trainingId);return tb.date.localeCompare(ta.date);}).map((a,i)=>{
     const t=trainings.find(tr=>tr.id===a.trainingId);
-    const hasFiles=t.files&&t.files.length>0;
+    
     return`<tr>
       <td style="color:var(--text3);font-family:'JetBrains Mono',monospace;font-size:11px">${i+1}</td>
       <td style="font-weight:600;color:var(--text)">${t.name}</td>
@@ -986,7 +949,6 @@ function renderMyHistory(){
       <td>${t.date}</td>
       <td style="font-family:'JetBrains Mono',monospace;color:var(--warn)">${fmtDuration(t.hours,t.mins)}</td>
       <td>${t.instructor}</td>
-      <td>${hasFiles?`<button class="btn btn-outline btn-xs" onclick="openFileModal('${t.id}')">📎 ${t.files.length}개</button>`:'<span style="color:var(--text3);font-size:11px;">-</span>'}</td>
       <td style="font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--text3)">${a.checkedAt}</td>
     </tr>`;
   }).join('');
@@ -1001,10 +963,8 @@ async function registerTraining(){
   const mins=parseInt(document.getElementById('tMins').value)||0;
   if(!name||!field||!date.match(/^\d{4}-\d{2}-\d{2}$/)){showToast('모든 항목을 올바르게 입력하세요','error');return;}
   const tid='t'+Date.now();
-  trainings.push({id:tid,name,field,date,hours,mins,instructor:me.name,createdBy:me.id,files:[]});
-  persist();populateFilters();
-  if(pendingFiles.length>0){await saveFilesForTraining(tid,pendingFiles);pendingFiles=[];document.getElementById('pendingFileList').innerHTML='';}
-  document.getElementById('tName').value='';document.getElementById('tField').value='';
+  trainings.push({id:tid,name,field,date,hours,mins,instructor:me.name,createdBy:me.id});
+  persist();populateFilters();  document.getElementById('tName').value='';document.getElementById('tField').value='';
   setSegDate('seg','');document.getElementById('tHours').value='';document.getElementById('tMins').value='';
   showToast(`✅ "${name}" 교육이 개설되었습니다`,'success');renderTrainingList();
 }
@@ -1019,14 +979,13 @@ function renderTrainingList(){
     const cnt=attendances.filter(a=>a.trainingId===t.id).length;
     const canEdit=me.isAdmin||t.createdBy===me.id;
     const canDel=me.isAdmin||t.createdBy===me.id;
-    const hasFiles=t.files&&t.files.length>0;
+    
     return`<tr>
       <td style="font-weight:600;color:var(--text)">${t.name}</td>
       <td><span class="tag ${ft(t.field)}">${t.field}</span></td>
       <td>${t.date}</td>
       <td style="font-family:'JetBrains Mono',monospace;color:var(--warn)">${fmtDuration(t.hours,t.mins)}</td>
       <td>${t.instructor}</td>
-      <td>${hasFiles?`<button class="btn btn-outline btn-xs" onclick="openFileModal('${t.id}')">📎 ${t.files.length}개</button>`:'<span style="color:var(--text3);font-size:11px;">없음</span>'}</td>
       <td><span style="font-family:'JetBrains Mono',monospace;color:var(--accent)">${cnt}명</span></td>
       <td>${canEdit?`<button class="btn btn-warn btn-xs" onclick="openEditModal('${t.id}')">✏️ 수정</button>`:'<span style="color:var(--text3);font-size:11px;">-</span>'}</td>
       <td>${canDel?`<button class="btn btn-danger btn-xs" onclick="doDeleteTraining('${t.id}')">삭제</button>`:'<span style="color:var(--text3);font-size:11px;">-</span>'}</td>
@@ -1090,10 +1049,10 @@ function renderInstructors(){
     <div style="margin-bottom:20px;">
       <div style="font-weight:700;font-size:13px;color:var(--text);margin-bottom:8px;">🎓 ${inst.name} <span style="color:var(--text3);font-weight:400;font-size:12px;">(총 ${inst.count}개 · ${inst.totalH}h)</span></div>
       <div class="table-wrap"><table>
-        <thead><tr><th>#</th><th>교육명</th><th>분야</th><th>날짜</th><th>시간</th><th>참석자</th><th>교보재</th></tr></thead>
+        <thead><tr><th>#</th><th>교육명</th><th>분야</th><th>날짜</th><th>시간</th><th>참석자</th></tr></thead>
         <tbody>${inst.trainings.sort((a,b)=>b.date.localeCompare(a.date)).map((t,i)=>{
           const cnt=attendances.filter(a=>a.trainingId===t.id).length;
-          const hasFiles=t.files&&t.files.length>0;
+          
           return`<tr>
             <td style="color:var(--text3);font-size:11px;font-family:'JetBrains Mono',monospace">${i+1}</td>
             <td style="color:var(--text);font-weight:600">${t.name}</td>
@@ -1101,7 +1060,6 @@ function renderInstructors(){
             <td>${t.date}</td>
             <td style="font-family:'JetBrains Mono',monospace;color:var(--warn)">${fmtDuration(t.hours,t.mins)}</td>
             <td><span style="font-family:'JetBrains Mono',monospace;color:var(--accent)">${cnt}명</span></td>
-            <td>${hasFiles?`<button class="btn btn-outline btn-xs" onclick="openFileModal('${t.id}')">📎 ${t.files.length}개</button>`:'<span style="color:var(--text3);font-size:11px;">-</span>'}</td>
           </tr>`;
         }).join('')}</tbody>
       </table></div>
@@ -1184,7 +1142,7 @@ async function loadFromFirestore(){
     else{await db.collection('appdata').doc('attendances').set({data:[]});}
   }catch(e){console.error('Firestore 불러오기 오류:',e);}
 }
-openIDB().then(()=>loadFromFirestore()).then(()=>{document.getElementById('loadingOverlay').classList.add('hidden');renderNameGrid('');}).catch(()=>{document.getElementById('loadingOverlay').classList.add('hidden');renderNameGrid('');});
+loadFromFirestore().then(()=>{document.getElementById('loadingOverlay').classList.add('hidden');renderNameGrid('');}).catch(()=>{document.getElementById('loadingOverlay').classList.add('hidden');renderNameGrid('');});
 </script>
 </body>
 </html>
