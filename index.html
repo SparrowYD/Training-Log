@@ -190,13 +190,15 @@ tbody tr:hover{background:rgba(255,255,255,.02);}
 .account-panel{display:none;border-top:1px solid var(--border);background:var(--surface3);padding:14px 16px;}
 .service-item.open .account-panel{display:block;}
 .account-grid{display:grid;gap:6px;}
-.account-row{background:var(--surface2);border:1px solid var(--border);border-radius:8px;padding:10px 12px;display:grid;grid-template-columns:30px 1fr 1fr 1fr auto;gap:10px;align-items:center;font-size:13px;}
+.account-row{background:var(--surface2);border:1px solid var(--border);border-radius:8px;padding:10px 12px;display:grid;grid-template-columns:30px 1.1fr 1fr 1fr 1.1fr auto;gap:10px;align-items:center;font-size:13px;}
+.account-row.account-header{background:transparent;border:none;padding:4px 12px;font-size:10px;font-weight:700;color:var(--text3);text-transform:uppercase;letter-spacing:.07em;}
+.account-row.account-header>div{padding-left:2px;}
 .account-row .acc-no{font-family:'JetBrains Mono',monospace;color:var(--text3);font-size:11px;text-align:center;}
 .account-row .acc-cell{display:flex;align-items:center;gap:6px;min-width:0;}
 .account-row .acc-val{font-family:'JetBrains Mono',monospace;font-size:12.5px;color:var(--text);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1;min-width:0;}
 .account-row .acc-val.empty{color:var(--text3);font-style:italic;}
 .account-row .acc-val.pw{letter-spacing:1px;}
-.account-row .acc-val.pw.masked{color:var(--text3);letter-spacing:3px;}
+.account-row .acc-val.pw2{color:var(--warn);}
 .account-row .acc-val.label{font-family:'Noto Sans KR',sans-serif;color:var(--text2);}
 .icon-btn{background:transparent;border:1px solid var(--border);border-radius:6px;color:var(--text3);padding:4px 7px;font-size:11px;font-family:inherit;cursor:pointer;transition:all .12s;flex-shrink:0;}
 .icon-btn:hover{border-color:var(--accent);color:var(--accent);background:rgba(79,142,247,.08);}
@@ -206,9 +208,9 @@ tbody tr:hover{background:rgba(255,255,255,.02);}
 .no-perm-icon{font-size:48px;margin-bottom:16px;opacity:.5;}
 .no-perm-title{font-size:18px;font-weight:700;color:var(--text);margin-bottom:8px;}
 .no-perm-text{font-size:13px;color:var(--text3);max-width:380px;line-height:1.6;}
-.account-add-row{margin-top:10px;padding:10px 12px;background:var(--surface2);border:1px dashed var(--border);border-radius:8px;display:grid;grid-template-columns:1fr 1fr 1fr auto;gap:8px;align-items:center;}
+.account-add-row{margin-top:10px;padding:10px 12px;background:var(--surface2);border:1px dashed var(--border);border-radius:8px;display:grid;grid-template-columns:1.1fr 1fr 1fr 1.1fr auto;gap:8px;align-items:center;}
 .account-add-row input{font-size:12.5px;padding:7px 10px;}
-@media(max-width:900px){.account-row{grid-template-columns:1fr;gap:6px;}.account-add-row{grid-template-columns:1fr;}}
+@media(max-width:900px){.account-row{grid-template-columns:1fr;gap:6px;}.account-add-row{grid-template-columns:1fr;}.account-row.account-header{display:none;}}
 
 /* FILE */
 .file-list{margin-top:10px;display:flex;flex-direction:column;gap:6px;}
@@ -664,7 +666,11 @@ tbody tr:hover{background:rgba(255,255,255,.02);}
         <label>Password *</label>
         <input type="text" id="acc-password" placeholder="비밀번호">
       </div>
-      <div class="form-group" style="grid-column:span 2;">
+      <div class="form-group">
+        <label>Password 2 (외부연동 PW)</label>
+        <input type="text" id="acc-password2" placeholder="외부연동용 비밀번호 (선택)">
+      </div>
+      <div class="form-group">
         <label>이름 / 용도 (선택)</label>
         <input type="text" id="acc-label" placeholder="예: 대표메일, 박사님 전용, IAS 창구">
       </div>
@@ -1326,6 +1332,10 @@ function renderAccounts(){
           ${a.password?`<button class="icon-btn" onclick="copyText('${esc(a.password).replace(/'/g,"\\'")}','비밀번호')" title="복사">📋</button>`:''}
         </div>
         <div class="acc-cell">
+          <span class="acc-val pw pw2 ${!a.password2?'empty':''}" title="${esc(a.password2)}">${a.password2?esc(a.password2):'-'}</span>
+          ${a.password2?`<button class="icon-btn" onclick="copyText('${esc(a.password2).replace(/'/g,"\\'")}','외부연동 PW')" title="복사">📋</button>`:''}
+        </div>
+        <div class="acc-cell">
           <span class="acc-val label ${!a.label?'empty':''}">${a.label?esc(a.label):'-'}</span>
         </div>
         <div class="acc-actions">
@@ -1334,6 +1344,10 @@ function renderAccounts(){
         </div>
       </div>`;
     }).join('');
+
+    const headerRow=`<div class="account-row account-header">
+      <div>#</div><div>ID</div><div>PW</div><div>PW2 <span style="color:var(--warn);font-weight:600;">(외부연동)</span></div><div>용도</div><div></div>
+    </div>`;
 
     return`<div class="service-item ${isOpen?'open':''}">
       <div class="service-header" onclick="toggleService('${s.id}')">
@@ -1359,10 +1373,11 @@ function renderAccounts(){
         <div class="account-add-row" style="margin-top:0;margin-bottom:10px;">
           <input type="text" id="add-login-${s.id}" placeholder="새 ID 또는 이메일" onkeydown="if(event.key==='Enter')quickAddAccount('${s.id}')">
           <input type="text" id="add-pw-${s.id}" placeholder="새 비밀번호" onkeydown="if(event.key==='Enter')quickAddAccount('${s.id}')">
+          <input type="text" id="add-pw2-${s.id}" placeholder="외부연동 PW (선택)" onkeydown="if(event.key==='Enter')quickAddAccount('${s.id}')">
           <input type="text" id="add-label-${s.id}" placeholder="이름/용도 (선택)" onkeydown="if(event.key==='Enter')quickAddAccount('${s.id}')">
           <button class="btn btn-primary btn-xs" onclick="quickAddAccount('${s.id}')">➕ 추가</button>
         </div>
-        ${accs.length?`<div class="account-grid">${accRows}</div>`:'<div style="text-align:center;padding:14px;color:var(--text3);font-size:12px;">계정이 없습니다. 위 입력란에서 추가하세요.</div>'}
+        ${accs.length?`<div class="account-grid">${headerRow}${accRows}</div>`:'<div style="text-align:center;padding:14px;color:var(--text3);font-size:12px;">계정이 없습니다. 위 입력란에서 추가하세요.</div>'}
       </div>
     </div>`;
   }).join('');
@@ -1449,13 +1464,8 @@ function saveService(){
 function doDeleteService(sid){
   const s=services.find(x=>x.id===sid);
   const accCnt=accounts.filter(a=>a.serviceId===sid).length;
-  const msg=`"${s.name}" 서비스를 삭제합니다.\n${accCnt>0?`소속된 ${accCnt}개의 계정도 함께 삭제됩니다.\n`:''}최고관리자(${SUPERADMIN}) PIN을 입력하세요.`;
-  if(me.isAdmin){
-    if(!confirm(`"${s.name}" 서비스를 삭제하시겠습니까?${accCnt>0?`\n소속 계정 ${accCnt}개도 함께 삭제됩니다.`:''}`))return;
-    execDeleteService(sid);
-  } else {
-    openSaModal(msg,()=>execDeleteService(sid));
-  }
+  const msg=`"${s.name}" 서비스를 통째로 삭제합니다.${accCnt>0?`\n⚠️ 소속된 ${accCnt}개의 계정이 모두 함께 삭제됩니다.`:''}\n이 작업은 되돌릴 수 없습니다.\n최고관리자(${SUPERADMIN}) PIN을 입력해 승인하세요.`;
+  openSaModal(msg,()=>execDeleteService(sid));
 }
 function execDeleteService(sid){
   const s=services.find(x=>x.id===sid);
@@ -1476,11 +1486,13 @@ function openAccountModal(sid,aid){
     document.getElementById('accountModalTitle').textContent='✏️ 계정 수정';
     document.getElementById('acc-login').value=a.login||'';
     document.getElementById('acc-password').value=a.password||'';
+    document.getElementById('acc-password2').value=a.password2||'';
     document.getElementById('acc-label').value=a.label||'';
   } else {
     document.getElementById('accountModalTitle').textContent='➕ 새 계정 추가';
     document.getElementById('acc-login').value='';
     document.getElementById('acc-password').value='';
+    document.getElementById('acc-password2').value='';
     document.getElementById('acc-label').value='';
   }
   document.getElementById('accountModal').classList.add('open');
@@ -1492,14 +1504,15 @@ function saveAccount(){
   const aid=document.getElementById('acc-id').value;
   const login=document.getElementById('acc-login').value.trim();
   const password=document.getElementById('acc-password').value.trim();
+  const password2=document.getElementById('acc-password2').value.trim();
   const label=document.getElementById('acc-label').value.trim();
-  if(!login&&!password){showToast('ID 또는 비밀번호 중 하나는 입력하세요','error');return;}
+  if(!login&&!password&&!password2){showToast('ID 또는 비밀번호 중 하나는 입력하세요','error');return;}
   if(aid){
     const a=accounts.find(x=>x.id===aid);
-    a.login=login;a.password=password;a.label=label;a.updatedAt=nowStr();a.updatedBy=me.id;
+    a.login=login;a.password=password;a.password2=password2;a.label=label;a.updatedAt=nowStr();a.updatedBy=me.id;
     showToast('✅ 계정 수정 완료','success');
   } else {
-    accounts.push({id:'a_'+Date.now()+'_'+Math.floor(Math.random()*1000),serviceId:sid,login,password,label,createdAt:nowStr(),createdBy:me.id,updatedAt:nowStr(),updatedBy:me.id});
+    accounts.push({id:'a_'+Date.now()+'_'+Math.floor(Math.random()*1000),serviceId:sid,login,password,password2,label,createdAt:nowStr(),createdBy:me.id,updatedAt:nowStr(),updatedBy:me.id});
     expandedServices.add(sid);
     showToast('✅ 계정 추가 완료','success');
   }
@@ -1509,9 +1522,10 @@ function saveAccount(){
 function quickAddAccount(sid){
   const login=document.getElementById('add-login-'+sid).value.trim();
   const pw=document.getElementById('add-pw-'+sid).value.trim();
+  const pw2=document.getElementById('add-pw2-'+sid).value.trim();
   const label=document.getElementById('add-label-'+sid).value.trim();
-  if(!login&&!pw){showToast('ID 또는 비밀번호 중 하나는 입력하세요','error');return;}
-  accounts.push({id:'a_'+Date.now()+'_'+Math.floor(Math.random()*1000),serviceId:sid,login,password:pw,label,createdAt:nowStr(),createdBy:me.id,updatedAt:nowStr(),updatedBy:me.id});
+  if(!login&&!pw&&!pw2){showToast('ID 또는 비밀번호 중 하나는 입력하세요','error');return;}
+  accounts.push({id:'a_'+Date.now()+'_'+Math.floor(Math.random()*1000),serviceId:sid,login,password:pw,password2:pw2,label,createdAt:nowStr(),createdBy:me.id,updatedAt:nowStr(),updatedBy:me.id});
   persist();showToast('✅ 계정 추가 완료','success');renderAccounts();
 }
 
@@ -1538,19 +1552,19 @@ function exportAccountsXlsx(){
   try{
     const wb=XLSX.utils.book_new();
     // Sheet 1: 전체 (flat)
-    const flat=[['서비스명','URL/도메인','메모','ID','Password','이름/용도','최근수정']];
+    const flat=[['서비스명','URL/도메인','메모','ID','Password','Password2 (외부연동)','이름/용도','최근수정']];
     services.forEach(s=>{
       const accs=accounts.filter(a=>a.serviceId===s.id);
       if(accs.length===0){
-        flat.push([s.name,s.url||'',s.notes||'','','','','']);
+        flat.push([s.name,s.url||'',s.notes||'','','','','','']);
       } else {
         accs.forEach(a=>{
-          flat.push([s.name,s.url||'',s.notes||'',a.login||'',a.password||'',a.label||'',a.updatedAt||'']);
+          flat.push([s.name,s.url||'',s.notes||'',a.login||'',a.password||'',a.password2||'',a.label||'',a.updatedAt||'']);
         });
       }
     });
     const ws1=XLSX.utils.aoa_to_sheet(flat);
-    ws1['!cols']=[{wch:24},{wch:36},{wch:24},{wch:28},{wch:20},{wch:24},{wch:18}];
+    ws1['!cols']=[{wch:24},{wch:36},{wch:24},{wch:28},{wch:20},{wch:22},{wch:24},{wch:18}];
     XLSX.utils.book_append_sheet(wb,ws1,'전체 계정');
 
     // Sheet 2: 서비스별 요약
